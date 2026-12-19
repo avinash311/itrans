@@ -1,5 +1,6 @@
 // URL: https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/pub?gid=0&single=true&output=tsv
 // Copied a historical version, used for automated test purposes.
+// NO LONGER USING THIS: 2026-Dec. Use the actual DEFAULT.tsv itself. no need to maintain test data.
 module.exports = `
 INPUT	CODE-NAME	INPUT-TYPE	#sanskrit	#hindi	#bengali	#gurmukhi	#gujarati	#oriya	#tamil	#tamils	#telugu	#kannada	#malayalam	#roman	#grantha
 k	ka	consonant	u+0915	u+0915	u+0995	u+0A15	u+0A95	u+0B15	u+0B95	u+0B95	u+0C15	u+0C95	u+0D15	k	u+11315

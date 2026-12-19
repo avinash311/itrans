@@ -1,5 +1,19 @@
 # ChangeLog
 
+## Version 0.7.0
+  * 2026-12-03
+  * Redid code for TSV loading. Added support for two more TSV tables, for Baraha:
+    https://github.com/avinash311/itrans/issues/16 
+  * TSV data is no longer embeded in web page javascript but loaded when needed.
+
+  * `OUTPUT_FORMAT.utf8` added to `Itrans.js` (returning plain text without HTML entity encoding).
+
+  * Support new start-comment and end-comment table input. Typically /* and */
+    Note that it is very simple matching: anywhere /* and */ is seen, it is a comment.
+
+  * No more skipping of space characters after end comment ## toggle.
+    Now space after ## will show up in output. Spaces after #<lang> are still skipped.
+
 ## Version 0.6.9
   * 2026-09-26
   * OM and AUM restored back to the sign, and OUM is o + candrabindu/anusvara+virama

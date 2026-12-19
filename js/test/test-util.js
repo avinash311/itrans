@@ -98,4 +98,28 @@ describe('util', () => {
   });
 
   /* ================================================================ */
+  describe('Create Literals RegExp', () => {
+    it('handles empty array without matching empty string', () => {
+      const re = util.createLiteralsRegExp([]);
+      assert.equal(re.test('abc'), false);
+      assert.equal(re.test(''), false);
+    });
+
+    it('does not mutate input array and matches longest literal first', () => {
+      const input = ['k', 'kh', 'kSh'];
+      const re = util.createLiteralsRegExp(input);
+      assert.deepStrictEqual(input, ['k', 'kh', 'kSh']);
+      assert.equal(re.exec('kha')[1], 'kh');
+      assert.equal(re.exec('kSha')[1], 'kSh');
+    });
+  });
+
+  /* ================================================================ */
+  describe('To Javascript Characters edge cases', () => {
+    it('leaves out-of-range unicode escape unchanged', () => {
+      assert.equal(util.toJSString('\\u{110000}'), '\\u{110000}');
+    });
+  });
+
+  /* ================================================================ */
 });

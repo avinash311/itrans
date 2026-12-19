@@ -27,7 +27,7 @@
 const {
   toSafeHtml,
   toHtmlCodes,
-  Braces,
+  BracesPair,
 } = require('./util');
 
 const constants = require('./constants');
@@ -38,7 +38,6 @@ const ItransTable = require('./ItransTable');
 /*
  * When the Unicode names are output, we wrap them in these characters.
  */
-const BRACES = constants.BRACES;
 
 /** Reserved words: Values used in the TITLES.type column data describing row data */
 const ROW_TYPE = constants.ROW_TYPE;
@@ -71,8 +70,6 @@ class Itrans {
      * This table stores all the data that drives the input to output conversion.
      */
     this.itransTable = new ItransTable();
-
-    this.currentLanguage = '';
   }
 
   /**
@@ -108,6 +105,7 @@ class Itrans {
     // If language is a valid language, start off in itrans mode for that language
     let prevLanguage = table.isLanguage(language) && language;
     let inItrans = Boolean(prevLanguage);
+    let inCommentBlock = false;
     let inConsonants = false; // track whether we are in the middle or end of consonants
     let prevRow;
     let prevName;
@@ -152,7 +150,7 @@ class Itrans {
       const current = input.slice(start);
 
       // Match next itrans token in the input
-      const {matched, row: nextRow} = this.match(current, {inItrans, inConsonants});
+      const {matched, row: nextRow} = this.match(current, {inItrans, inCommentBlock, inConsonants});
 
       const nextName = nextRow && table.rowName(nextRow);
       const nextType = nextRow && table.rowType(nextRow);
@@ -186,8 +184,10 @@ class Itrans {
         if (name) {
           // Need to output this extra character before outputting nextName
           const row = table.getRowForName(name);
-          const replacement = table.rowLanguage(row, prevLanguage);
-          output.push(outputRow(name, replacement, outputFormat));
+          if (row) {
+            const replacement = table.rowLanguage(row, prevLanguage);
+            output.push(outputRow(name, replacement, outputFormat));
+          }
         }
       }
 
@@ -205,13 +205,21 @@ class Itrans {
         output.push(current.charAt(0));
       }
 
-      console.assert(consumed > 0, 'Infinite loop: moved 0 characters');
+      if (!(consumed > 0)) {
+        throw Error('Internal error: infinite loop, moved 0 characters');
+      }
 
       // Replacement for the next character has been output.
       // Update all state variables for next time around the loop.
 
       if (nextName === RESERVED_NAMES.itransToggle) {
         inItrans = !inItrans;
+      } else if (nextName === RESERVED_NAMES.startComment) {
+        inCommentBlock = true;
+        inItrans = false;
+      } else if (nextName === RESERVED_NAMES.endComment && inCommentBlock) {
+        inCommentBlock = false;
+        inItrans = Boolean(prevLanguage);
       }
 
       if (nextType === ROW_TYPE.command && table.isLanguage(nextName)) {
@@ -252,31 +260,46 @@ class Itrans {
    *     of consonants, which means if the next match is a VOWEL, return a DEPENDENT-VOWEL
    *     instead.
    * @param {boolean} inItrans Set this to true if input should match all itrans codes,
-   *     otherwise, only looks for language markers and
+   *     otherwise, only looks for language markers and toggle and comment markers.
    * @returns {object} {matched: string matched, row: array}
    *     matched: is in the portion of the current string matched.
    *     row: is the row at itransRows[index]
    */
-  match(current, {inItrans, inConsonants}) {
+  match(current, {inItrans, inCommentBlock, inConsonants}) {
 
     const table = this.itransTable;
-    // In itrans encoded text, look for any itrans code using itransRe
-    // Outside itrans encoded text, look for any language marker using languagesRe
-    const inputRe = inItrans ? table.itransRe: table.languagesRe ;
+    // Inside a block comment, only match end-comment markers.
+    // In itrans encoded text, look for itrans code using itransRe (lanuagesRe etc checked separately).
+    // Outside a block comment, check language markers (which consume trailing \s*)
+    // when inItrans is true or false, and match all itrans codes when inItrans is true.
+    let matchResult;
+    if (inCommentBlock) {
+      matchResult = table.matchRe(current, table.endCommentRe);
+    } else {
+      matchResult = table.matchRe(current, table.toggleRe);
+      if (!matchResult.matched) {
+        matchResult = table.matchRe(current, table.languagesRe);
+      }
+      if (!matchResult.matched && inItrans) {
+        matchResult = table.matchRe(current, table.itransRe);
+      }
+    }
 
-    let {matched, row} = table.matchRe(current, inputRe);
+    let {matched, row} = matchResult;
 
-    if (matched) {
+    if (matched && row) {
       const isVowel = table.rowType(row) === ROW_TYPE.vowel;
       if (inConsonants && isVowel) {
         // This signifies end of the C1 + C2 + C3 ... V consonant sequence.
         // The dependent vowel itrans input codes are usually blank, which means we have
         // to find the dependent vowel row with the same name as the vowel.
         const dvCodeName = table.getDependentVowelName(table.rowName(row));
-        row = table.getRowForName(dvCodeName);
-
-        console.assert(table.rowType(row) == ROW_TYPE.dependentVowel,
-          'Internal error: DV named row has a non-dependent-vowel type', row);
+        const dvRow = table.getRowForName(dvCodeName);
+        if (dvRow) {
+          row = dvRow;
+          console.assert(table.rowType(row) == ROW_TYPE.dependentVowel,
+            'Internal error: DV named row has a non-dependent-vowel type', row);
+        }
       }
     }
 
@@ -288,25 +311,19 @@ class Itrans {
 /* ========================================================================== */
 
 function outputRow(name, replacement, outputFormat) {
-  // Javascript strings are UTF-16 code-points, need to convert them for output.
-
-  // console.log('   outputRow: got replacement ', replacement, name);
   let output;
   if (outputFormat === OUTPUT_FORMAT.unicodeNames) {
-    output = BRACES.wrap(name); // For Unicode output, use the name in braces
+    output = BracesPair.wrap(name); // For Unicode output, use the name in braces
+  } else if (outputFormat === OUTPUT_FORMAT.utf8) {
+    return typeof replacement === 'string' ? replacement : '';
   } else if (outputFormat === OUTPUT_FORMAT.html7) {
     // Spreadsheet may be missing some columns - especially for rows added programatically.
-    // Return '' when replacement is not a string. This won't handle String() objects, but
-    // that is not necessary here.
+    // Return '' when replacement is not a string.
     output = typeof replacement === 'string' ? replacement : '';
   } else {
-    // TODO: Utf8 is not yet supported
-    // May need something like: return unescape(encodeURIComponent(output));
-    throw Error('UTF-8 output not yet supported');
+    throw Error('Unsupported output format: ' + outputFormat);
   }
 
-  // TODO: assuming HTML output, may need to create another mode for command line
-  // execution that does not convert to safe HTML output.
   return toHtmlCodes(toSafeHtml(output));
 }
 

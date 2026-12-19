@@ -1,4 +1,6 @@
 /**
+ * 2026-Dec: file is no longer in use. Will be removed soon.
+
  * @fileoverview Export the spreadsheet data as a string.
  * @author Avinash Chopde <avinash@aczoom.com>
  *

@@ -78,7 +78,7 @@
       Load hindi and sanskrit:
       <b><a href="https://www.aczoom.com/itrans/online/?s=hindi,sanskrit">www.aczoom.com/itrans/online/?s=hindi,sanskrit</a></b>
       <p>
-      The index.html file defines the maximum output boxes. Five is the maximum number in the current file, but it can be increased
+      The index.html file defines the maximum output boxes. Three is the maximum number in the current file, but it can be increased
       if making a local copy of this whole package and by updating index.html and adding more output boxes.
 
       <h4>Using your own character mapping</h4>
@@ -123,56 +123,28 @@
       <li>If the spreadsheet has no errors, it will be loaded and a message printed in the section above. If there are errors, it will pop up a dialog box with the error message.</li>
       </ol>
 
-      <h4>URL parameter tsv= to load custom TSV conversion spreadsheet</h4>
+      <h4>URL parameter tsv= to select a built-in conversion table</h4>
       <p>
-      For easier use of customized itrans conversion spreadsheet tables in tab-separated values format,
-      there is the <b>tsv=</b> URL parameter for the <a href="index.html">Online Itrans</a> URL,
-      to load any custom table on page startup. This avoids the need to click on the <em>Load tab-separated spreadsheet with itrans data</em> button.
-      <p>
-      Make sure to provide the URL of a tab-separated values spreadsheet text file.
-      And it must be hosted at a site has a permissible CORS policy otherwise the file cannot be fetched by the itrans script.
-      <p>
-      Examples:
-      <br>
-      Load the data file from the aczoom.com site:
-      <br>
-      <b>aczoom.com/itrans/online/?tsv=data/DEFAULT.tsv</b>
-      <br>
-      Or the Google Docs spreadsheet can also be loaded by using this URL:
-      <br>
-      <b>aczoom.com/itrans/online/?tsv=https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/export?format%3Dtsv%26gid%3D0</b>
-      <br>
-      The default table from the source code Github site cannot be loaded since Github CORS setting rejects this request:
-      <br>
-      <b>aczoom.com/itrans/online/?tsv=https://raw.githubusercontent.com/avinash311/itrans/master/js/data/DEFAULT.tsv</b> [will fail]
-      <p>
-      The tsv= string should be URL encoded. At a minimum, encode = (%3D) and &amp; (%26) in the tsv= value, as shown. The Google Docs Spreadsheet used for the
-      <a href="https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/edit?usp=sharing">default spreadsheet for itrans conversion</a>
-      can be downloaded as a TSV text file using the URL
-      <b>docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/export?format=tsv&amp;gid=0</b>
-      <br>
-      and that URL string should be provided as a parameter to tsv=, after encoding it as a string by replacing the = and &amp; characters as shown above.
-      <br>
-      There is no requirement to use Google Docs. Any URL that shows a tab-seprated text file with the itrans conversion tables can be given as the <b>tsv=</b> parameter.
-      <br>
-      The <a href="index.html">Online Itrans</a>
-      page section in the middle <em>Customize the character mapping</em> will show the tsv= parameter if that file was correctly loaded.
+      The <b>tsv=</b> URL parameter lets you start the <a href="index.html">Online Itrans</a> page with one of the built-in conversion tables
+      (<code>DEFAULT</code>, <code>iso</code>, <code>baraha-north</code>, or <code>baraha-south</code>) instead of clicking a button after page load.
+      For security, arbitrary external URLs are not fetched via <b>tsv=</b>; to use your own spreadsheet, download it as a <code>.tsv</code> file
+      and load it using the <em>Custom file .tsv</em> button on the main page.
       </p>
 
       <h4>URL parameter tsv= to start with built-in ISO based input table</h4>
       <p>
-      <b>aczoom.com/itrans/online/?s=sanskrit,tamil,unicode-names,telugu,iso&amp;tsv=iso</b>
+      <b>aczoom.com/itrans/online/?s=sanskrit,tamil,unicode-names&amp;tsv=iso</b>
       <br> will load the built-in ISO based transliteration table. That also makes available the <b>#iso</b> output script.
       The built-in version is usually the same as the latest online version of the
       <a href="https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/edit?usp=sharing">iso based itrans encoding</a>.
       </p>
 
-      <h4>Both URL parameters = and tsv=</h4>
+      <h4>Both URL parameters s= and tsv=</h4>
       <p>
       To use multiple URL parameters, separate them by &amp; character. Example:
       <br>
-      <b>aczoom.com/itrans/online/?s=sanskrit,tamil,unicode-names,hindi,telugu&amp;tsv=data/DEFAULT.tsv</b>
-      <br> will use 5 output boxes with the listed scripts and use the conversion data as per the tsv= argument.
+      <b>aczoom.com/itrans/online/?s=sanskrit,tamil,unicode-names&amp;tsv=DEFAULT</b>
+      <br> will use 3 output boxes with the listed scripts and use the conversion data as per the tsv= argument.
       </p>
 
       <hr>

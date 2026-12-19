@@ -63,12 +63,15 @@ function expandUnicodeIds(string) {
  * @param {array} strings All the literal strings to add to the RegExp.
  * @param {boolean} escapeString If true: call escapeRegExp on each string.
  * @param {string} suffix Add this non matching RE to end of string
- * @returns {string} Returns the regexp in the form ^(str1|str2|...)suffix
+ * @returns {RegExp} Returns the regexp in the form ^(str1|str2|...)suffix or (or /(?!)/ when empty)
  */
 function createLiteralsRegExp(strings, escapeString = true, suffix = '') {
+  if (!strings || strings.length === 0) {
+    return /(?!)/;
+  }
 
   // sort in descending order, so longer length strings come earlier
-  let sorted = strings.sort((a, b) => b.length - a.length);
+  let sorted = [...strings].sort((a, b) => b.length - a.length);
 
   if (escapeString) {
     sorted = sorted.map(escapeRegExp);
@@ -94,7 +97,7 @@ function toHtmlCodes(input) {
   for (let i = 0; i < input.length; i += count) {
     const u = input.codePointAt(i);
     count = 1; // default, one character consumed
-    if (u < 127) {
+    if (u < 128) {
       output += input.charAt(i);
     } else if (u < 65536) {
       // integer in base-16 encoding, padded to 4 hex digits
@@ -132,12 +135,17 @@ function toJSString(input) {
     let token = tokens[i];
     let n;
     if (JS_UNICODE_RE.test(token)) {
-      if (token[2] == '{') {
+      if (token[2] === '{') {
         n = token.substring(3, token.length - 1);
       } else {
         n = token.substring(2);
       }
-      output.push(String.fromCodePoint(parseInt(n, 16)));
+      const code = parseInt(n, 16);
+      if (code <= 0x10FFFF) {
+        output.push(String.fromCodePoint(code));
+      } else {
+        output.push(token);
+      }
     } else {
       output.push(token);
     }
@@ -148,40 +156,41 @@ function toJSString(input) {
 /* ========================================================================== */
 
 /**
- * Wrap and unwrap words around prefix and suffix brace characters.
- *
- * Example:
- * const braces = new Braces('{', '}');
- * const wrapped = braces.wrap('word');          result: '{word}'
- * const unwrapped = braces.unwrap('{word}');    result: 'word'
+ * Static helpers for wrapping and unwrapping `{...}` brace tokens.
+ * Usage:
+ * Import BracesPair from ./util
+ * const wrapped = BracesPair.wrap(name)
+ * const unwrapped = BracesPair.unwrap(key)
+ * input.includes(BracesPair.prefix)
  */
+class BracesPair {
+  static get prefix() {
+    return '{';
+  }
 
-class Braces {
-
-  constructor(prefix, suffix) {
-    this.prefix = prefix;
-    this.suffix = suffix;
+  static get suffix() {
+    return '}';
   }
 
   /**
-   * Wrap braces around the word.
-   * @returns {string} Wrapped word.
+   * Wrap braces around a word.
+   * @param {string} word
+   * @returns {string}
    */
-  wrap(word) {
+  static wrap(word) {
     return `${this.prefix}${word}${this.suffix}`;
   }
 
   /**
-   * Unwrap braces from the word, assuming it has been wrapped in braces.
-   * Returns undefined if the word is not correctly wrapped.
-   * @returns {undefined or string} Unrapped word, if word was originally wrapped.
+   * Unwrap braces from a word if it starts with `{` and ends with `}`.
+   * @param {string} word
+   * @returns {string|undefined}
    */
-  unwrap(word) {
+  static unwrap(word) {
     if (!word.startsWith(this.prefix) || !word.endsWith(this.suffix)) {
       return undefined;
     }
     const start = this.prefix.length;
-    // end: don't use just -suffix.length, since that may be 0 and then slice will be wrong
     const end = word.length - this.suffix.length;
     return word.slice(start, end);
   }
@@ -206,13 +215,11 @@ function toSafeHtml (string) {
 }
 
 /* ========================================================================== */
-
-// export { escapeRegExp, createLiteralsRegExp, toHtmlCodes, toJSString, Braces, expandUnicodeIds, toSafeHtml, }
 module.exports.escapeRegExp = escapeRegExp;
 module.exports.createLiteralsRegExp = createLiteralsRegExp;
 module.exports.toHtmlCodes = toHtmlCodes;
 module.exports.toJSString = toJSString;
-module.exports.Braces = Braces;
+module.exports.BracesPair = BracesPair;
 module.exports.expandUnicodeIds = expandUnicodeIds;
 module.exports.toSafeHtml = toSafeHtml;
 /* ========================================================================== */

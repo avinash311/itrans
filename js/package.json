@@ -1,13 +1,15 @@
 {
   "name": "itrans",
-  "version": "0.6.8",
+  "version": "0.7.0",
   "description": "itrans - convert input text to unicode text",
   "scripts": {
-    "browserify": "browserify browser -t brfs | terser > dist/itrans_bundle.js",
-    "browserify-raw": "browserify browser -t brfs -o dist/itrans_raw.js",
+    "browserify": "browserify browser | terser > dist/itrans_bundle.js",
+    "browserify-raw": "browserify browser -o dist/itrans_raw.js",
     "test": "mocha --reporter spec --no-colors",
-    "data": "cd data && node makeData DEFAULT && node makeData iso",
-    "browserify-noext": "browserify browser --no-bundle-external -t brfs -o dist/itrans_noexternal.js"
+    "data": "cd data && node makeData ALL",
+    "build-esbuild": "esbuild browser.js --bundle --format=esm --minify --outfile=dist/esbuild.min.js",
+    "build-esbuild-raw": "esbuild browser.js --bundle --format=esm --outfile=dist/esbuild.js",
+    "browserify-noext": "browserify browser --no-bundle-external -o dist/itrans_noexternal.js"
   },
   "keywords": [
     "itrans",
@@ -29,13 +31,16 @@
   "author": "Avinash Chopde",
   "license": "MIT",
   "devDependencies": {
-    "brfs": "^1.4.3",
     "browserify": "^17.0.1",
+    "esbuild": "^0.28.2",
     "mocha": "^8.1.3",
-    "terser": "^5.48.0"
+    "terser": "^5.51.4"
   },
   "repository": {
     "type": "git",
     "url": "https://github.com/avinash311/itrans.git"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2"
   }
 }

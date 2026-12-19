@@ -59,11 +59,12 @@ The bundled Javascript is what is loaded by the web page.
 `npm run browserify`
 
 creates the bundle file and that runs this command:
-`browserify browser -t brfs | terser > dist/itrans_bundle.js`
+`browserify browser | terser > dist/itrans_bundle.js`
 It requires Javascript ES6 support.
 
-brfs is used to inline file contents of the itrans spreadsheet into the .js file.
-babelify is needed to handle `let` .js lines.
+The TSV conversion tables (`data/DEFAULT.tsv`, `data/iso.tsv`, etc.) are fetched
+on demand over HTTP/HTTPS (serve `index.html` via an HTTP server when testing
+locally, since `file://` blocks `fetch()` due to CORS).
 
 ## Old version until 2020
 
@@ -78,14 +79,13 @@ and the new browserify command results in a file size of around 40K instead of 3
 
 # Updating spreadsheet for customized Javascript package
 
-`data/DEFAULT_TSV.js` and `data/iso_tsv.tsv` is loaded by the Itrans package.
-Old (default) itrans encoding is supported by `DEFAULT_TSV.tsv`, and it loads `DEFAULT.tsv` from the same directory.
-New (iso15919 based) encoding is supported by `iso_tsv.tsv` and it loads `iso.tsv`.
-It needs the `node-fetch` package to download the spreadsheet.
+`data/DEFAULT.tsv`, `data/iso.tsv`, `data/baraha-north.tsv`, and `data/baraha-south.tsv`
+are loaded on demand by `browser.js` (configured in `src/constants.js` under `TSV_TABLES`).
+`data/makeData.js` uses Node's built-in `fetch()` (Node 18+ / 22+ recommended) to download
+the spreadsheets.
 
 The `DEFAULT.tsv` can be updated if needed, for local customizations, for example.
-
-Then the Javascript bundle can be created again, and that will include the current contents of `DEFAULT.tsv`.
+Or users can load a local `.tsv` file directly in the browser using the **Custom file .tsv** button.
 
 If needed, the default spreadsheet can be restored by downloading the TSV file.
 Or it can be customized by making a copy of the required default spreadsheet at the Google Docs site.

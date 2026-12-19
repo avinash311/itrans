@@ -12,6 +12,10 @@
     }
 */
 
+body {
+  background-image: url("https://www.aczoom.com/images/smil_d3.gif");
+}
+
 /* Loading local fonts */
 @font-face {
   font-family: "MarathiCursiveG";
@@ -41,8 +45,7 @@
 }
 
 .c-output, /* parent that holds the language select dropdown and itrans-output box */
-.c-input,
-#data-file-form {
+.c-input {
   margin-top: 2em; margin-bottom: 1em; padding: 0.5em;
   display: block;
   width: 100%;
@@ -77,6 +80,7 @@ form#i-data button {
   color: #600;
   margin-top: 2px; margin-bottom: 2px; padding: 0.5em;
   box-sizing: border-box; border-width: 1px; border-style: dotted;
+  white-space: pre-line;
 }
 
 label {padding: 0 1em 0 0; }
@@ -98,11 +102,7 @@ label, select { display: inline-block; vertical-align: middle; }
   width: 30px;
 }
 
-body {
-  background-image: url("/images/smil_d3.gif");
-}
-
-/* override the padding from skeleton pacakage to have examples cells look tighter */
+/* override the padding from skeleton package to have examples cells look tighter */
 .i-example-table th,
 .i-example-table td {
   padding: 0;

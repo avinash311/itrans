@@ -1,8 +1,8 @@
 /**
  * @fileoverview Download a TSV tab-separated Itrans Table Spreadsheet
  * @author Avinash Chopde <avinash@aczoom.com>
- * @version 0.3.0
- * @since 2026-05-31
+ * @version 0.7.0
+ * @since 2026-12-14
  *
  * http://www.aczoom.com/itrans/
  */
@@ -12,7 +12,11 @@
 // JavaScript ES6 required.
 
 const fs = require('fs');
+const path = require('path');
 const ItransTable = require('../src/ItransTable');
+
+const constants = require('../src/constants');
+const TSV_TABLES = constants.TSV_TABLES;
 
 /* ========================================================================== */
 
@@ -36,28 +40,48 @@ const ItransTable = require('../src/ItransTable');
 
 const USAGE = `
 Usage:
-node makeData DEFAULT
-  will download tsv data from default URL and create DEFAULT.tsv
-node makeData iso
-  will download tsv data from ISO URL and create iso.tsv
+node makeData [DEFAULT|iso|ALL|<id>]
+  will download tsv data from TSV_TABLES given id DEFAULT, iso, <id>, or ALL
 node makeData CUSTOM url
   will download tsv data from url and create CUSTOM.tsv
 node makeData
   this help message`;
 
+// All input arguments save-name words are suffixed with this to create the full file name.
+const FILE_SUFFIX = '.tsv';
+const SAFE_NAME_RE = /^[A-Za-z0-9_-]+$/;
+const MAX_FETCH_BYTES = 100 * 1024 ; // safety limit for downloaded TSV data, typically < 21k.
+
 /**
  * The default table is this spreadsheet which contains all the Indic itrans coversions.
  * /pub? link is copied after using Share -> Publish to web at Google Docs site to make
- * this table available in TSV format at this URL. See full comment above.
- * /export? link does not need to be used on published doc, but doc should be viewable by all.
- */
-// const URL_DEFAULT = 'https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/pub?gid=0&single=true&output=tsv';
-const URL_DEFAULT = 'https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/export?format=tsv&gid=886490097';
-// const URL_ISO = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRgOzOmB8IB7POPc51goOhcE7ei07ZzRmHd6taHURNCZ90-BA99khJqGoWDHF9aGY65Be1O4gi3y1lF/pub?gid=2092594052&single=true&output=tsv';
-const URL_ISO = 'https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/export?format=tsv&gid=2092594052';
+ * const URL_DEFAULT = 'https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/pub?gid=0&output=tsv';
 
-// All input arguments save-name words are suffixed with this to create the full file name.
-const FILE_SUFFIX = '.tsv';
+ * this table available in TSV format at /export URL also when sharing is set to Viewable by all. 
+ * const URL_DEFAULT = 'https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/export?format=tsv&gid=886490097';
+ *
+ * gid= is not needed if the first sheet is the one to be downloaded.
+ */
+
+const TSV_TABLES_FETCH = {
+  'DEFAULT': {
+    // fetch: 'https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/export?format=tsv&gid=886490097',
+    fetch: 'https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/export?format=tsv',
+  },
+  'iso': {
+    // fetch: 'https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/export?format=tsv&gid=2092594052',
+    fetch: 'https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/export?format=tsv',
+  },
+  'baraha-north': {
+    // fetch: 'https://docs.google.com/spreadsheets/d/1i9Gc25IeN441I51eMWJ2D1jNtKY2p8_GeskkU2wGwTE/export?format=tsv&gid=874303115',
+    fetch: 'https://docs.google.com/spreadsheets/d/1i9Gc25IeN441I51eMWJ2D1jNtKY2p8_GeskkU2wGwTE/export?format=tsv',
+  },
+   // gid=197484316 
+  'baraha-south': {
+    fetch: 'https://docs.google.com/spreadsheets/d/1FYe4XioYbTgx7ZX4IFullph4QjAA7moG8ujXYPT6W6E/export?format=tsv',
+  },
+};
+
 /* ========================================================================== */
 
 /**
@@ -81,10 +105,13 @@ function load(tsvBody) {
  * Save the TSV spreadsheet data to given file.
  *
  * @param {string} saveName Creates this file name, adding a .tsv suffix.
- * @param {string} saveString This the data to put in a template string in the .js file.
+ * @param {string} saveString The data to store in the file.
  */
 function save(saveName, saveString) {
-  const filename = saveName + FILE_SUFFIX;
+  if (!SAFE_NAME_RE.test(saveName)) {
+    throw new Error('Invalid save name "' + saveName + '": only letters, digits, "_" and "-" are allowed.');
+  }
+  const filename = path.join(__dirname, saveName + FILE_SUFFIX);
   console.log('...Writing to file', filename);
   fs.writeFileSync(filename, saveString, {encoding: 'utf8'});
 }
@@ -93,7 +120,7 @@ function save(saveName, saveString) {
  * Call load and save on the string that contains tab-separated values.
  *
  * @param {string} saveName Creates this file name, with .tsv suffix.
- * @param {string} tsvBody Writes this string to .js file, exported as a ` ` string.
+ * @param {string} tsvBody Writes this string to file.
  */
 function loadAndSave(saveName, tsvBody) {
   load(tsvBody); // validate tsvBody string, throws on failure
@@ -108,21 +135,40 @@ function loadAndSave(saveName, tsvBody) {
  * @param {string} url Download TSV data from this URL.
  */
 function makeData(saveName, url) {
+  if (!SAFE_NAME_RE.test(saveName)) {
+    console.error('Invalid save name "' + saveName + '": only letters, digits, "_" and "-" are allowed.');
+    process.exitCode = 1;
+    return;
+  }
 
-  if (/https?:/.test(url)) {
+  if (/^https?:\/\//i.test(url)) {
     console.log('...Downloading file at', url);
 
     function doFetch(tsvBody) {
+      const length = Buffer.byteLength(tsvBody, 'utf8');
+      if (length > MAX_FETCH_BYTES) {
+        throw new Error('Downloaded TSV ' + length + ' exceeds maximum size of ' + MAX_FETCH_BYTES + ' bytes.');
+      }
       console.log('...Download done.');
       loadAndSave(saveName, tsvBody);
     }
 
-    fetch(url) // use standard Node.js function available in 2025+ nodejs
-      .then(res => res.text()) // returns response as text
+    const fetchOptions = (typeof AbortSignal !== 'undefined' && AbortSignal.timeout)
+      ? { signal: AbortSignal.timeout(30000) }
+      : undefined;
+
+    fetch(url, fetchOptions) // use standard Node.js function available in 2025+ nodejs
+      .then(res => {
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status + ' ' + res.statusText);
+        }
+        return res.text();
+      })
       .then(doFetch) // doFetch(tsvBody)
       .catch((err) => {
         // Handle error here
-        console.log("Unable to fetch -", err);
+        console.error('Unable to fetch ' + saveName + ' -', err);
+        process.exitCode = 1;
       });
 
   } else {
@@ -134,12 +180,19 @@ function makeData(saveName, url) {
   }
 }
 
-// argv[1] is node, argv[2] is this script name, and rest are my args
-const saveName = process.argv[2]; // name the file ${saveName}.tsv 
-const url = (saveName === 'DEFAULT') ? URL_DEFAULT : (saveName === 'iso') ? URL_ISO : process.argv[3];
-
-if (url && saveName) {
-  makeData(saveName, url);
+// argv[0] is node, argv[1] is this script name, and rest are my args
+const saveName = process.argv[2]; // name the file ${saveName}.tsv
+if (saveName === 'ALL') {
+  for (let [key, value] of Object.entries(TSV_TABLES_FETCH)) {
+    const entry = TSV_TABLES[key];
+    console.log('entry id', entry.id, 'value.fetch', value.fetch);
+    makeData(entry.id, value.fetch);
+  }
+} else if (Object.prototype.hasOwnProperty.call(TSV_TABLES_FETCH, saveName)) {
+  const entry = TSV_TABLES[saveName];
+  makeData(entry.id, TSV_TABLES_FETCH[saveName].fetch);
+} else if (saveName && process.argv[3]) {
+  makeData(saveName, process.argv[3]);
 } else {
   console.log(USAGE);
 }
