@@ -1,7 +1,7 @@
 /**
  * @fileoverview Browser code for itrans input and output.
  * @author Avinash Chopde <avinash@aczoom.com>
- * @version 0.7.0
+ * @version 0.7.1
  * @since 2021-02-20
  *
  * http://www.aczoom.com/itrans/online/
@@ -13,8 +13,8 @@
 // Coded using JavaScript ES6
 
 // Load the itrans converter. This is loaded with the default itrans conversion tables.
-const constants = require('./src/constants');
-const Itrans = require('./src/Itrans');
+import { constants } from './src/constants.js';
+import { Itrans } from './src/Itrans.js';
 const TSV_TABLES = constants.TSV_TABLES;
 const OUTPUT_FORMAT = constants.OUTPUT_FORMAT; // utf8, html7, or unicodeNames
 
@@ -34,8 +34,9 @@ const TSV_INPUT_ID = 'i-data-input'; // load new spreadsheet TSV from this file 
 const TSV_INPUT_DEFAULT_ID = 'i-data-input-default'; // load default spreadsheet TSV
 const TSV_INPUT_ISO_ID = 'i-data-input-iso'; // load iso based input spreadsheet TSV
 const TSV_INPUT_MESSAGE_ID = 'i-data-msg'; // error or success messages on loading data
+const MAX_INPUT_SIZE = 5 * 1024 * 1024; // input text limit in bytes 5MB
 // maximum size of TSV spreadsheet data to be loaded
-const MAX_TSV_SIZE = 100 * 1000; // in bytes. DEFAULT tsv data is under 20k.
+const MAX_TSV_SIZE = 100 * 1024; // in bytes. DEFAULT tsv data is under 20k.
 
 // scripts URL param can be used to load specific languages in output textareas
 // More names here than actual output textareas on web page will be ignored.
@@ -184,7 +185,7 @@ function readLocalTextFile(fileId, formId, maxSize, onLoad) {
  * @param {object} formId - web form that includes the fileId element.
  */
 function loadInputFile(fileId, formId) {
-  readLocalTextFile(fileId, formId, MAX_TSV_SIZE, (data) => {
+  readLocalTextFile(fileId, formId, MAX_INPUT_SIZE, (data) => {
     page.inputTextElem.value = data;
     // Code modified page.inputTextElem does not fire on the events, so
     // have to do it here.
@@ -609,4 +610,4 @@ function setupWebPage() {
 // Run the function to setup the web interaction.
 document.addEventListener('DOMContentLoaded', setupWebPage);
 
-// Nothing to export here, browserify this browser.js file, and just load it in the web page.
+// Nothing to export here, esbuild this browser.js file, and just load it in the web page.

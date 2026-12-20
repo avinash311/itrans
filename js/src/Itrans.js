@@ -2,16 +2,13 @@
  * @fileoverview Convert input text tokens into Unicode output using a table driven
  *     conversion. The tables are loaded from a .tsv spreadsheet text file.
  * @author Avinash Chopde <avinash@aczoom.com>
- * @version 0.2.0
+ * @version 0.7.1
  * @since 2016-10-10
  *
  * http://www.aczoom.com/itrans/
  */
 
-'use strict';
-
 /*jshint esversion: 6 */
-/*jshint node: true */
 
 /**
  * Load and operate on the tables that map itrans input to Unicode output.
@@ -24,20 +21,14 @@
 
 /* ========================================================================== */
 
-const {
+import {
   toSafeHtml,
   toHtmlCodes,
   BracesPair,
-} = require('./util');
+} from "./util.js";
 
-const constants = require('./constants');
-// import { constants } from "./constants.js";
-const ItransTable = require('./ItransTable');
-// import { ItransTable } from "./ItransTable.js";
-
-/*
- * When the Unicode names are output, we wrap them in these characters.
- */
+import { constants } from "./constants.js";
+import { ItransTable } from "./ItransTable.js";
 
 /** Reserved words: Values used in the TITLES.type column data describing row data */
 const ROW_TYPE = constants.ROW_TYPE;
@@ -64,7 +55,7 @@ const RESERVED_NAMES = constants.RESERVED_NAMES;
  * Itrans: The itrans processor. Convert input text to Unicode output.
  */
 
-class Itrans {
+export class Itrans {
   constructor() {
     /**
      * This table stores all the data that drives the input to output conversion.
@@ -91,7 +82,7 @@ class Itrans {
    * UTF-8, HTML7, or even just the Unicode names corresponding to each input itrans code.
    *
    * @param {string} input String with itrans code tokens to convert.
-   * @param {string} language If a valid langauge, start of string is assumed to be
+   * @param {string} language If a valid language, start of string is assumed to be
    *     itrans encoded text for that language. Otherwise, a language marker is necessary to
    *     indicate itrans encoded text, such as #sanskrit ka kha ...
    * @returns {string} Returns converted text.
@@ -269,7 +260,7 @@ class Itrans {
 
     const table = this.itransTable;
     // Inside a block comment, only match end-comment markers.
-    // In itrans encoded text, look for itrans code using itransRe (lanuagesRe etc checked separately).
+    // In itrans encoded text, look for itrans code using itransRe (languagesRe etc checked separately).
     // Outside a block comment, check language markers (which consume trailing \s*)
     // when inItrans is true or false, and match all itrans codes when inItrans is true.
     let matchResult;
@@ -326,6 +317,3 @@ function outputRow(name, replacement, outputFormat) {
 
   return toHtmlCodes(toSafeHtml(output));
 }
-
-// export { Itrans, };
-module.exports = Itrans;

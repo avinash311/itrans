@@ -1,7 +1,7 @@
 /**
  * @fileoverview Shared constants and names of external Itrans table data.
  * @author Avinash Chopde <avinash@aczoom.com>
- * @version 0.2.0
+ * @version 0.7.1
  * @since 2016-10-10
  *
  * http://www.aczoom.com/itrans/
@@ -20,7 +20,7 @@ const TITLES_MAP = {
 };
 /* ========================================================================== */
 
-module.exports = Object.freeze({
+export const constants = Object.freeze({
 
   // RegExp for blank lines in the input that will be skipped
   BLANK_RE: /^\s*$/,

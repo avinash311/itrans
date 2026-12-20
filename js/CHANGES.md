@@ -1,5 +1,10 @@
 # ChangeLog
 
+## Version 0.7.1
+  * 2026-12-19
+  * Cleanup only. No functional changes.
+  * Removed use of browserify and terser. Use esbuild only.
+
 ## Version 0.7.0
   * 2026-12-03
   * Redid code for TSV loading. Added support for two more TSV tables, for Baraha:

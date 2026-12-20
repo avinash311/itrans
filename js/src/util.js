@@ -1,7 +1,7 @@
 /**
  * @fileoverview Shared functions for the itrans package.
  * @author Avinash Chopde <avinash@aczoom.com>
- * @version 0.2.0
+ * @version 0.7.1
  * @since 2016-10-10
  *
  * http://www.aczoom.com/itrans/
@@ -16,7 +16,7 @@
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions
  * @param {string} string String to escape.
  */
-function escapeRegExp(string){
+export function escapeRegExp(string){
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // $& means whole matched string
 }
 
@@ -35,7 +35,7 @@ const UNICODE_CODE_POINT_RE = /([Uu]\+[0-9A-Fa-f]{4,6})/;
  *
  * @param {string} string String to un-escape, i.e, convert all U+n codes to \u codes.
  */
-function expandUnicodeIds(string) {
+export function expandUnicodeIds(string) {
   const tokens = string.split(UNICODE_CODE_POINT_RE);
   const output = [];
   tokens.forEach( (token) => {
@@ -65,7 +65,7 @@ function expandUnicodeIds(string) {
  * @param {string} suffix Add this non matching RE to end of string
  * @returns {RegExp} Returns the regexp in the form ^(str1|str2|...)suffix or (or /(?!)/ when empty)
  */
-function createLiteralsRegExp(strings, escapeString = true, suffix = '') {
+export function createLiteralsRegExp(strings, escapeString = true, suffix = '') {
   if (!strings || strings.length === 0) {
     return /(?!)/;
   }
@@ -91,7 +91,7 @@ function createLiteralsRegExp(strings, escapeString = true, suffix = '') {
  * @returns {string} HTML-coded string
  */
 
-function toHtmlCodes(input) {
+export function toHtmlCodes(input) {
   let output = '';
   let count = 1;
   for (let i = 0; i < input.length; i += count) {
@@ -128,7 +128,7 @@ function toHtmlCodes(input) {
 
 const JS_UNICODE_RE = /(\\u[0-9A-Fa-f]{4}|\\u\{[0-9A-Fa-f]{5,6}\})/;
 
-function toJSString(input) { 
+export function toJSString(input) { 
   let tokens = input.split(JS_UNICODE_RE);
   let output = [];
   for (let i = 0; i < tokens.length; i++) {
@@ -163,7 +163,7 @@ function toJSString(input) {
  * const unwrapped = BracesPair.unwrap(key)
  * input.includes(BracesPair.prefix)
  */
-class BracesPair {
+export class BracesPair {
   static get prefix() {
     return '{';
   }
@@ -184,11 +184,11 @@ class BracesPair {
   /**
    * Unwrap braces from a word if it starts with `{` and ends with `}`.
    * @param {string} word
-   * @returns {string|undefined}
+   * @returns {string}
    */
   static unwrap(word) {
     if (!word.startsWith(this.prefix) || !word.endsWith(this.suffix)) {
-      return undefined;
+      return word;
     }
     const start = this.prefix.length;
     const end = word.length - this.suffix.length;
@@ -208,18 +208,10 @@ const HTML_ESCAPE_MAP = {
     '=': '&#x3D;'
 };
 
-function toSafeHtml (string) {
+export function toSafeHtml (string) {
   return String(string).replace(/[&<>"'`=\/]/g, (s) => {
     return HTML_ESCAPE_MAP[s];
   });
 }
 
-/* ========================================================================== */
-module.exports.escapeRegExp = escapeRegExp;
-module.exports.createLiteralsRegExp = createLiteralsRegExp;
-module.exports.toHtmlCodes = toHtmlCodes;
-module.exports.toJSString = toJSString;
-module.exports.BracesPair = BracesPair;
-module.exports.expandUnicodeIds = expandUnicodeIds;
-module.exports.toSafeHtml = toSafeHtml;
 /* ========================================================================== */

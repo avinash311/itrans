@@ -7,17 +7,21 @@
  *
  */
 
-const assert = require('assert');
-const fs = require('fs');
-const path = require('path');
-const constants = require('../src/constants');
-const Itrans = require('../src/Itrans');
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { constants } from '../src/constants.js';
+import { Itrans } from  '../src/Itrans.js';
+
+const readDataTsv = (fileName) =>
+  fs.readFileSync(new URL(`../data/${fileName}`, import.meta.url), 'utf8');
+
 // NOTE: using the actual DEFAULT table, also used in online itrans.
 // Tests may fail if the table is changed. Update tests in that case.
-const TEST_TSV = __dirname + '/../data/DEFAULT.tsv'; // TEST.tsv
+const TEST_TSV_URL = new URL('../data/DEFAULT.tsv', import.meta.url); // TEST.tsv
+const content = readDataTsv('DEFAULT.tsv');
 
 const itrans = new Itrans();
-const content = fs.readFileSync(TEST_TSV, 'utf8'); // may raise exception
 itrans.load(content);
 
 // itrans.load(TEST_TSV); No longer using this
@@ -127,7 +131,7 @@ describe('Itrans', () => {
   });
 
   describe('Block comments (baraha-north.tsv)', () => {
-    const barahaTsv = fs.readFileSync(path.join(__dirname, '..', 'data', 'baraha-north.tsv'), 'utf8');
+    const barahaTsv = readDataTsv('baraha-north.tsv');
     const barahaItrans = new Itrans().load(barahaTsv);
     const opts = {language: '#sanskrit', outputFormat: OUTPUT_FORMAT.unicodeNames};
 

@@ -4,11 +4,19 @@
  *
  */
 
-const assert = require('assert');
-const fs = require('fs');
-const path = require('path');
-const constants = require('../src/constants');
-const util = require('../src/util');
+import assert from 'node:assert';
+import fs from 'node:fs';
+import path from 'node:path';
+import { constants } from '../src/constants.js';
+import {
+  BracesPair,
+  createLiteralsRegExp,
+  escapeRegExp,
+  expandUnicodeIds,
+  toHtmlCodes,
+  toJSString,
+  toSafeHtml,
+} from '../src/util.js';
 
 /* ======================================================================== */
 
@@ -32,7 +40,7 @@ describe('util', () => {
     for (let i = 0; i < tests.length; i++) {
       const test = tests[i];
       it('Unicode id test ' + i, () => {
-        const out = util.expandUnicodeIds(test[0]);
+        const out = expandUnicodeIds(test[0]);
         // console.log('test unicode ids', test[0], out.charCodeAt(0).toString(16), out.charCodeAt(1).toString(16));
         assert.equal(test[1], out, test[0]);
       });
@@ -52,7 +60,7 @@ describe('util', () => {
     for (let i = 0; i < tests.length; i++) {
       const test = tests[i];
       it('To HTML Codes Test ' + i, () => {
-        const out = util.toHtmlCodes(test[0]);
+        const out = toHtmlCodes(test[0]);
         assert.equal(test[1], out, test[0]);
       });
     }
@@ -72,7 +80,7 @@ describe('util', () => {
     for (let i = 0; i < tests.length; i++) {
       const test = tests[i];
       it('From \\u codes to Javascript strings Test ' + i, () => {
-        const out = util.toJSString(test[0]);
+        const out = toJSString(test[0]);
         assert.equal(test[1], out, test[0]);
       });
     }
@@ -91,7 +99,7 @@ describe('util', () => {
     for (let i = 0; i < tests.length; i++) {
       const test = tests[i];
       it('Escape HTML ' + i, () => {
-        const out = util.toSafeHtml(test[0]);
+        const out = toSafeHtml(test[0]);
         assert.equal(test[1], out, test[0]);
       });
     }
@@ -100,14 +108,14 @@ describe('util', () => {
   /* ================================================================ */
   describe('Create Literals RegExp', () => {
     it('handles empty array without matching empty string', () => {
-      const re = util.createLiteralsRegExp([]);
+      const re = createLiteralsRegExp([]);
       assert.equal(re.test('abc'), false);
       assert.equal(re.test(''), false);
     });
 
     it('does not mutate input array and matches longest literal first', () => {
       const input = ['k', 'kh', 'kSh'];
-      const re = util.createLiteralsRegExp(input);
+      const re = createLiteralsRegExp(input);
       assert.deepStrictEqual(input, ['k', 'kh', 'kSh']);
       assert.equal(re.exec('kha')[1], 'kh');
       assert.equal(re.exec('kSha')[1], 'kSh');
@@ -117,7 +125,7 @@ describe('util', () => {
   /* ================================================================ */
   describe('To Javascript Characters edge cases', () => {
     it('leaves out-of-range unicode escape unchanged', () => {
-      assert.equal(util.toJSString('\\u{110000}'), '\\u{110000}');
+      assert.equal(toJSString('\\u{110000}'), '\\u{110000}');
     });
   });
 

@@ -8,6 +8,12 @@ How to build this package.
 
 While there are many ways to build and update these Javascript sources, here is what was used to build this package.
 
+Installed using (2026-Dec);
+$ sudo npm install -g npm
+
+npm -v -> 12.2.3
+node -v -> v22.23.4
+
 2026-May: Current versions used for testing and web deployment:
 ```
 $ npm -v
@@ -46,9 +52,10 @@ This will install all the dev dependencies.
 Dependencies are listed in the package.json file.
 
 This will also install command line versions of some programs which can be used if needed:
+esbuild, mocha, etc.
 
-`./node_modules/.bin/browserify`
-`./node_modules/.bin/terser`
+`./node_modules/.bin/esbuild`
+`./node_modules/.bin/mocha`
 
 Normally, the above programs are run automatically using the `scripts` section of `package.json` by using `npm run browserify` for example.
 
@@ -56,26 +63,13 @@ Normally, the above programs are run automatically using the `scripts` section o
 
 The bundled Javascript is what is loaded by the web page.
 
-`npm run browserify`
+`npm run build`
 
-creates the bundle file and that runs this command:
-`browserify browser | terser > dist/itrans_bundle.js`
-It requires Javascript ES6 support.
+creates the bundled js file to load in the browser. It requires Javascript ES6 support.
 
 The TSV conversion tables (`data/DEFAULT.tsv`, `data/iso.tsv`, etc.) are fetched
 on demand over HTTP/HTTPS (serve `index.html` via an HTTP server when testing
 locally, since `file://` blocks `fetch()` due to CORS).
-
-## Old version until 2020
-
-Until 2020, the main application entry point `browser.js` used transpiling and loaded `babel-polyfill` to handle some of the ES6 constructs used in the Javascript files.
-That is why the browserify command used the babel-preset-es2015 for the conversion to non-ES6 Javascript code.
-This did make the bundle size quite large, around 300k.
-Old command used:
-`browserify browser -t brfs -t babelify --presets es2015 | uglifyjs -v > dist/itrans_bundle.js`
-Now the `browser.js` file has this line removed:
-`require('babel-polyfill');`
-and the new browserify command results in a file size of around 40K instead of 300k.
 
 # Updating spreadsheet for customized Javascript package
 
@@ -92,13 +86,18 @@ Or it can be customized by making a copy of the required default spreadsheet at 
 Default spreadsheet in [TSV format](https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/pub?gid=0&single=true&output=tsv)
 and as a [normal spreadsheet](https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/edit?usp=sharing).
 Alternatively, use the [iso based transliteration data table](https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/).
+See makeData.js for links to all current spreadsheets.
 
 `npm run data`
-will update `DEFAULT.tsv` and `iso.tsv` data files.
+will update `DEFAULT.tsv` and `iso.tsv` data files, and all others being used at the web site.
 
 You can create a custom TSV if needed, for loading in your customized Itrans Javascript package. The node script `data/makeData.js` can be used to do that.
 
 ```
+node makeData DEFAULT
+node makeData iso
+node makeData baraha-north
+
 node makeData.js CUSTOM <your-TSV-file-url  or  local TSV file>
 node makeData.js CUSTOM http://....
 node makeData.js CUSTOM local_file.tsv.txt

@@ -1,7 +1,7 @@
 /**
  * @fileoverview Download a TSV tab-separated Itrans Table Spreadsheet
  * @author Avinash Chopde <avinash@aczoom.com>
- * @version 0.7.0
+ * @version 0.7.1
  * @since 2026-12-14
  *
  * http://www.aczoom.com/itrans/
@@ -11,11 +11,11 @@
 
 // JavaScript ES6 required.
 
-const fs = require('fs');
-const path = require('path');
-const ItransTable = require('../src/ItransTable');
+import fs from 'node:fs';
+import path from 'node:path';
+import { constants } from '../src/constants.js';
+import { ItransTable } from  '../src/ItransTable.js';
 
-const constants = require('../src/constants');
 const TSV_TABLES = constants.TSV_TABLES;
 
 /* ========================================================================== */
@@ -111,9 +111,12 @@ function save(saveName, saveString) {
   if (!SAFE_NAME_RE.test(saveName)) {
     throw new Error('Invalid save name "' + saveName + '": only letters, digits, "_" and "-" are allowed.');
   }
-  const filename = path.join(__dirname, saveName + FILE_SUFFIX);
-  console.log('...Writing to file', filename);
-  fs.writeFileSync(filename, saveString, {encoding: 'utf8'});
+  const fileUrl = new URL(`../data/${saveName}${FILE_SUFFIX}`, import.meta.url);
+
+  // NOTE: using the actual DEFAULT table, also used in online itrans.
+  // Tests may fail if the table is changed. Update tests in that case.
+  console.log('...Writing to file', fileUrl.pathname);
+  fs.writeFileSync(fileUrl, saveString, {encoding: 'utf8'});
 }
 
 /**

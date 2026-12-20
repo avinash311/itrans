@@ -2,7 +2,7 @@
  * @fileoverview Load the tables that map itrans input to Unicode output.
  *     The tables are loaded from a .tsv spreadsheet Unicode text file.
  * @author Avinash Chopde <avinash@aczoom.com>
- * @version 0.2.0
+ * @version 0.7.1
  * @since 2016-10-10
  *
  * http://www.aczoom.com/itrans/
@@ -15,16 +15,15 @@
 
 /* ========================================================================== */
 
-const {
+import {
   BracesPair,
   createLiteralsRegExp,
   escapeRegExp,
   expandUnicodeIds,
   toJSString,
-} = require('./util');
+} from './util.js';
 
-const constants = require('./constants');
-// import { constants } from "./constants.js";
+import { constants } from "./constants.js";
 
 // RegExp for blank lines in the input that will be skipped
 const BLANK_RE = constants.BLANK_RE;
@@ -77,7 +76,7 @@ const RESERVED_NAMES = constants.RESERVED_NAMES;
  * ItransTable: The itrans processor. Convert input text to Unicode output.
  */
 
-class ItransTable {
+export class ItransTable {
   constructor() {
     /**
      * Array of rows containing itrans to Unicode mapping. Each row
@@ -140,7 +139,7 @@ class ItransTable {
   }
 
   isLanguage(language) {
-    return language && this.languages.indexOf(language) >= 0;
+    return language && this.languages.includes(language);
   }
 
   /**
@@ -171,7 +170,7 @@ class ItransTable {
    * @param {string} tsvString Tab-Separated-Values representing the table.
    *   Table size is usually small: 300 rows (== each itrans code),
    *   and 10 columns (== each language), but larger tables with 1000+ rows
-   *   should not be a problem even for interative web browser execution.
+   *   should not be a problem even for interactive web browser execution.
    */
   load(tsvString) {
     const rows = tsvString.split(/\r?\n/);
@@ -181,7 +180,7 @@ class ItransTable {
 
     this.itransRows = [];
     this.languages = [];
-    this.columnIndex = Object.create(null);
+    this.columnIndex = {};
     this.inputColumnIndex = -1;
     this.typeColumnIndex = -1;
     this.nameColumnIndex = -1;
@@ -433,7 +432,7 @@ function setupTablesAndMaps() {
       // Strip trailing whitespace only after #language markers when entering itrans mode
       // NO: do not do that. Adding this causes it to look for "#telugu " (space after telugu)
       // which is not in the map, so will fail. Use suffix (non-matching \s*) instead.
-      // languagesCodes.push(escapedKey + '\\s*');
+      // languagesCodes.push(escapedKey + '\\s*'); // Don't: this will lookup "telugu " with space.
       languagesCodes.push(escapedKey);
     } else {
       if (BracesPair.unwrap(key) !== undefined) {
@@ -456,7 +455,7 @@ function setupTablesAndMaps() {
   for (let i = 0; i < rowsLen; i++) {
     const row = this.itransRows[i];
     const name = this.rowName(row);
-    if (this.rowType(row) == ROW_TYPE.vowel) {
+    if (this.rowType(row) === ROW_TYPE.vowel) {
       const dvName = DEPENDENT_VOWEL_PREFIX + name;
       const codeName = BracesPair.wrap(name);
       const dvCodeName = BracesPair.wrap(dvName);
@@ -567,5 +566,3 @@ function expandNamesInData(input, languageIndex) {
 }
 
 /* ========================================================================== */
-// export { ItransTable, };
-module.exports = ItransTable;
