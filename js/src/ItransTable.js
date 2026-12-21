@@ -95,7 +95,7 @@ export class ItransTable {
     this.typeColumnIndex = -1 ; // columnIndex of column TITLES.type
     this.nameColumnIndex = -1 ; // columnIndex of column TITLES.unicodeName
 
-    /** RegExp(): all the itrans input codes - k ka etc including languages, unicode names */
+    /** RegExp(): all the itrans input codes - k ka etc, but not comment or language names */
     this.itransRe = undefined;
 
     /** RegExp(): all the itrans language on/off codes #sanskrit etc */
@@ -107,7 +107,12 @@ export class ItransTable {
     /** RegExp(): end-comment codes (e.g., *\/) matched while inside a block comment */
     this.endCommentRe = undefined;
 
-    /** RegExp(): all the itrans input codes that are Unicode names  {DDHA} etc */
+    /** namesRe RegExp(): all the code-names {ddha} {dv-i} {danda} etc
+      * Used in table-expansion time only): Used inside expandNamesInData() expand {NAME}
+      * placeholders inside the TSV spreadsheet's language columns (e.g., {VIRAMA}{ZWJ})
+      * into Unicode strings when the table is loaded.
+      * It is not used during user-input transliteration in Itrans.js
+      */
     this.namesRe = undefined;
 
     /**
@@ -267,7 +272,7 @@ export class ItransTable {
 
     let matched = inputRe.exec(current);
     if (matched) {
-      const name = matched[1]; // first group that matched, which is the itrans code
+      const name = matched[1].trim(); // first group that matched, which is the itrans code
       matched = matched[0]; // whole pattern matched, this may have trailing spaces matched
       index = this.allInputRowIndex.get(name);
       row = this.itransRows[index];
@@ -413,10 +418,13 @@ function setupTablesAndMaps() {
   const endCommentCodes = []; // */ etc
   const namesCodes = []; // {DDHA} {I} etc
   const itransCodes = []; // k kh {DDHA} - all input codes but no language codes
-  for (let key of allInputRowIndex.keys()) {
-    let escapedKey = escapeRegExp(key);
+  for (let key of allInputRowIndex.keys()) { // Note: key is both {name} and name
     const row = this.itransRows[allInputRowIndex.get(key)];
     const codeName = this.rowName(row);
+    const unwrapped = BracesPair.unwrap(key);
+    const isWrapped = typeof unwrapped === 'string';
+    const rawName = isWrapped ? unwrapped : key;
+    let escapedKey = escapeRegExp(key);
 
     if (codeName === RESERVED_NAMES.itransToggle) {
       // Preserve spaces after ##
@@ -424,31 +432,33 @@ function setupTablesAndMaps() {
     } else if (codeName === RESERVED_NAMES.endComment) {
       // Preserve spaces after end-comment, only matched when inside a block comment
       endCommentCodes.push(escapedKey);
-    } else if (isLanguageWord(key)) {
-      const lastChar = key.charAt(key.length - 1);
-      if ((/\w/).test(lastChar)) {
-        escapedKey += '\\b';
+    } else if (isLanguageWord(rawName)) { // rawName is #lang for key either #lang or {#lang}
+      if (!isWrapped) {
+        // #sanskrit becomes #sanskrit\b\s*
+        // This will match all spaces after #lang, so this depends on matchRe function trimming
+        // match to lookup the code.
+        // We don't want to match spaces after {#lang} so have to add \s* only for unwrapped lang.
+        escapedKey += '\\b\\s*';
       }
-      // Strip trailing whitespace only after #language markers when entering itrans mode
-      // NO: do not do that. Adding this causes it to look for "#telugu " (space after telugu)
-      // which is not in the map, so will fail. Use suffix (non-matching \s*) instead.
-      // languagesCodes.push(escapedKey + '\\s*'); // Don't: this will lookup "telugu " with space.
       languagesCodes.push(escapedKey);
     } else {
       if (BracesPair.unwrap(key) !== undefined) {
+        // namesCodes are only used in table expansion time, only {code} names stored.
         namesCodes.push(escapedKey);
       }
-      itransCodes.push(escapedKey); // all input codes, but not language codes
+      itransCodes.push(escapedKey); // all input codes, but no language codes
     }
   }
 
   this.itransRe = createLiteralsRegExp(itransCodes, false);
-  this.languagesRe = createLiteralsRegExp(languagesCodes, false, '\\s*');
+  this.languagesRe = createLiteralsRegExp(languagesCodes, false);
   this.toggleRe = createLiteralsRegExp(toggleCodes, false);
   this.endCommentRe = createLiteralsRegExp(endCommentCodes, false);
   this.namesRe = createLiteralsRegExp(namesCodes, false);
   // console.log('itransRe', this.itransRe);
   // console.log('languagesRe ', this.languagesRe);
+  // console.log('toggleRe', this.toggleRe);
+  // console.log('endCommentRe', this.endCommentRe);
   // console.log('namesRe', this.namesRe);
 
   // Validate data

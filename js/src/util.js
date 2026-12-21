@@ -67,7 +67,7 @@ export function expandUnicodeIds(string) {
  */
 export function createLiteralsRegExp(strings, escapeString = true, suffix = '') {
   if (!strings || strings.length === 0) {
-    return /(?!)/;
+    return /(?!)/; // always fails (matches nothing)
   }
 
   // sort in descending order, so longer length strings come earlier
@@ -184,11 +184,11 @@ export class BracesPair {
   /**
    * Unwrap braces from a word if it starts with `{` and ends with `}`.
    * @param {string} word
-   * @returns {string}
+   * @returns {string}|undefined
    */
   static unwrap(word) {
     if (!word.startsWith(this.prefix) || !word.endsWith(this.suffix)) {
-      return word;
+      return undefined;
     }
     const start = this.prefix.length;
     const end = word.length - this.suffix.length;

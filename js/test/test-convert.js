@@ -64,6 +64,7 @@ describe('Itrans', () => {
     }
   });
 
+
   /* ================================================================ */
   describe('Sanskrit/Telugu HTML7', () => {
     const lang = {language: '#sanskrit', outputFormat: OUTPUT_FORMAT.html7};
@@ -121,6 +122,12 @@ describe('Itrans', () => {
         '{ka}{dv-a} /* {itrans-toggle} {#hindi}{kha}{dv-a} */ {ga}{dv-a}' // not yet using comment block
       );
     });
+    it('{#lang} keeps spaces and #lang skips spaces (itrans53 encoding)' , () => {
+      assert.equal(
+        itrans.convert('{#sanskrit}   ma #marathi  ka ##  {#telugu}  ma #oriya   ka', opts),
+        '{#sanskrit}   {ma}{dv-a} {#marathi}{ka}{dv-a} {itrans-toggle}  {#telugu}  {ma}{dv-a} {#oriya}{ka}{dv-a}'
+      );
+    });
 
     it('does not re-enable itrans on stray */ outside block comments (itrans53 encoding)', () => { 
       assert.equal(
@@ -142,10 +149,10 @@ describe('Itrans', () => {
       );
     });
 
-    it('without itrans-toggle in tsv, will re-enable itrans on stray */ outside block comments (baraha-north)', () => { 
+    it('without itrans-toggle in tsv, itrans stays on and after stray */ also (baraha-north)', () => { 
       assert.equal(
-        barahaItrans.convert('ka ## off */ still off', opts),
-        '{ka}{dv-a} {svarita}{svarita}{o}{fa}{consonants-joiner}{fa}{end-word-vowel} */ {sa}{consonants-joiner}{ta}{dv-i}{la}{consonants-joiner}{la}{end-word-vowel} {o}{fa}{consonants-joiner}{fa}{end-word-vowel}'
+        barahaItrans.convert('ka ## ma */ ja', opts),
+        '{ka}{dv-a} ## {ma}{dv-a} */ {ja}{dv-a}'
      );
     });
   });

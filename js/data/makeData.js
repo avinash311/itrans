@@ -65,19 +65,23 @@ const MAX_FETCH_BYTES = 100 * 1024 ; // safety limit for downloaded TSV data, ty
 
 const TSV_TABLES_FETCH = {
   'DEFAULT': {
+    // https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/edit?usp=sharing
     // fetch: 'https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/export?format=tsv&gid=886490097',
     fetch: 'https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/export?format=tsv',
   },
   'iso': {
+    // https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/edit?usp=sharing
     // fetch: 'https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/export?format=tsv&gid=2092594052',
     fetch: 'https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/export?format=tsv',
   },
   'baraha-north': {
+    // https://docs.google.com/spreadsheets/d/1i9Gc25IeN441I51eMWJ2D1jNtKY2p8_GeskkU2wGwTE/edit?usp=sharing
     // fetch: 'https://docs.google.com/spreadsheets/d/1i9Gc25IeN441I51eMWJ2D1jNtKY2p8_GeskkU2wGwTE/export?format=tsv&gid=874303115',
     fetch: 'https://docs.google.com/spreadsheets/d/1i9Gc25IeN441I51eMWJ2D1jNtKY2p8_GeskkU2wGwTE/export?format=tsv',
   },
-   // gid=197484316 
   'baraha-south': {
+    // https://docs.google.com/spreadsheets/d/1FYe4XioYbTgx7ZX4IFullph4QjAA7moG8ujXYPT6W6E/edit?usp=sharing
+    // gid=197484316 
     fetch: 'https://docs.google.com/spreadsheets/d/1FYe4XioYbTgx7ZX4IFullph4QjAA7moG8ujXYPT6W6E/export?format=tsv',
   },
 };

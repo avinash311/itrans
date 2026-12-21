@@ -4,6 +4,8 @@
   * 2026-12-19
   * Cleanup only. No functional changes.
   * Removed use of browserify and terser. Use esbuild only.
+  * {#lang} will keep and output spaces after it (if any), while #lang will always
+    consume and won't output space after it.
 
 ## Version 0.7.0
   * 2026-12-03
