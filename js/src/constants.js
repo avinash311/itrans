@@ -9,9 +9,6 @@
 
 'use strict';
 
-/*jshint esversion: 6 */
-/*jshint node: true */
-
 /* ========================================================================== */
 const TITLES_MAP = Object.freeze({
   input: 'INPUT', // itrans input code, column contents: a aa .h

@@ -21,6 +21,9 @@ import {
 } from './util.js';
 
 import { constants } from "./constants.js";
+import { createLogger } from "./debug.js";
+
+const log = createLogger('ItransTable');
 
 // RegExp for blank lines in the input that will be skipped
 const BLANK_RE = constants.BLANK_RE;
@@ -139,7 +142,7 @@ export class ItransTable {
   }
 
   isLanguage(language) {
-    return language && this.languages.includes(language);
+    return Boolean(language && this.languages.includes(language));
   }
 
   /**
@@ -240,13 +243,12 @@ export class ItransTable {
       throw Error('No data in spreadsheet, found 0 itrans rows.');
     }
 
-    console.log('itrans: Loaded table rows, count: ', this.itransRows.length);
+    log.level1('Loaded table rows, count:', this.itransRows.length);
 
     // Prepare all data structures necessary for mapping input to Unicode.
     setupTablesAndMaps.call(this);
     expandLanguageData.call(this);
 
-    // console.log('itransRe ', this.itransRe);
     return this;
   }
 
@@ -314,7 +316,7 @@ function getTitleColumns(columns) {
       columnIndex[item] = i;
     }
   }
-  console.log('itrans: Loaded table title row: ', columnIndex);
+  log.level2('Loaded table title row:', columnIndex);
   return columnIndex;
 }
 
@@ -354,7 +356,7 @@ function setIfUnset(key, value) {
  */
 function setupTablesAndMaps() {
 
-  console.log('itrans: Itrans table languages: ', this.languages);
+  log.level2('Itrans table languages:', this.languages);
   if (!this.languages.length) {
     throw Error('Invalid spreadsheet data: 0 languages found.');
   }
@@ -408,7 +410,7 @@ function setupTablesAndMaps() {
       }
     });
   }
-  console.log('itrans: Count of all input codes: ', allInputRowIndex.size);
+  log.level2('Count of all input codes:', allInputRowIndex.size);
 
   // Create the regexs that find the next match in the input
   const languagesCodes = []; // #sanskrit ## etc
@@ -454,6 +456,12 @@ function setupTablesAndMaps() {
   this.endCommentRe = createLiteralsRegExp(endCommentCodes, false, '', 'y');
   this.namesRe = createLiteralsRegExp(namesCodes, false, '', 'y');
 
+  log.level3('itransRe', this.itransRe);
+  log.level3('languagesRe', this.languagesRe);
+  log.level3('toggleRe', this.toggleRe);
+  log.level3('endCommentRe', this.endCommentRe);
+  log.level3('namesRe', this.namesRe);
+
   // Validate data
   for (let i = 0; i < rowsLen; i++) {
     const row = this.itransRows[i];
@@ -465,7 +473,7 @@ function setupTablesAndMaps() {
       // All vowels should be also present in dependent vowels map, but ok if missing
       // since not all full vowels may be needed as dependent vowels.
       if (!allInputRowIndex.has(dvCodeName)) {
-        console.log('itrans: Note: Vowel', name, 'has no dependent-vowel', dvName);
+        log.level2('Note: Vowel', name, 'has no dependent-vowel', dvName);
       }
     }
   }

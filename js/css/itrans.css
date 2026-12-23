@@ -1,17 +1,3 @@
-@import url('https://fonts.googleapis.com/css?family=Noto+Sans');
-/**
- * Do not use earlyaccess/*.css. They don't work locally (no scheme, just // in the .css files)
-@import url(http://fonts.googleapis.com/earlyaccess/notosansdevanagari.css);
- * Only use the fonts when they graduate up to fonts.googleapis.com/
- * Noto Sans includes Devanagari, so no need to include that.
-
-.c-output textarea {
-  font-family:
-    "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans Gujarati", "Noto Sans",
-    ...
-    }
-*/
-
 body {
   background-image: url("https://www.aczoom.com/images/smil_d3.gif");
 }
@@ -111,13 +97,3 @@ label, select { display: inline-block; vertical-align: middle; }
 .i-example-table td {
   padding: 0;
 }
-
-/* Later, TODO, if needed:
-:lang(sa) {
-  font-family: "Noto Sans Devanagari", "Noto Sans Tamil", "Noto Sans", sans-serif;
-}
-
-:lang(ta) {
-  font-family: "Noto Sans Tamil", "Noto Sans", sans-serif;
-}
-*/

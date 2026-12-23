@@ -96,8 +96,6 @@ let typingTimer = null;
 // select element drop-down elements are synced with the spreadsheet languages
 // and some custom names and additions made
 const UNICODE_NAMES_OPTION = {text: 'Unicode names', value: 'unicode-names'};
-// TODO match spreadsheet const UNICODE_NAMES_OPTION = {text: 'CODE-NAME', value: 'UNICODE-NAMES'};
-// and match OUTPUT_FORMAT.unicodeNames or use text and value fields like options?
 
 
 /**
@@ -141,27 +139,24 @@ function runAllItrans () {
 }
 
 /**
- * Validate and read a local text file selected via an <input type="file"> element.
+ * Check whether a selected local file is an allowed text or TSV file.
+ * When the browser omits MIME type, require a .tsv or .txt extension.
  *
- * @param {HTMLInputElement} fileId - <input type="file"> element.
- * @param {HTMLFormElement} formId - web form that includes the fileId element.
- * @param {number} maxSize - maximum allowed file size in bytes.
- * @param {function(string, string): void} onLoad - callback receiving (data, filename).
+ * @param {File} file - File object from an <input type="file"> element.
+ * @returns {boolean} True if the file is allowed.
  */
 function isAllowedTextFile(file) {
   const {name, type} = file;
-  if (!type || type.startsWith('text/')) {
+  if (type && type.startsWith('text/')) {
     return true;
   }
   const lowerName = (name || '').toLowerCase();
-  if (lowerName.endsWith('.tsv') || lowerName.endsWith('.txt')) {
-    return true;
-  }
-  return false;
+  return lowerName.endsWith('.tsv') || lowerName.endsWith('.txt');
 }
 
 /**
  * Validate and read a local text file selected via an <input type="file"> element.
+ * Clears fileInput.value after reading so re-selecting the same edited file works.
  *
  * @param {HTMLInputElement} fileInput - <input type="file"> element.
  * @param {number} maxSize - maximum allowed file size in bytes.
@@ -180,21 +175,22 @@ function readLocalTextFile(fileInput, maxSize, onLoad) {
   const {name, size} = file;
   if (!isAllowedTextFile(file)) {
     resetFileInput();
-    alert('Error: File "' + name + '" is not a text file.');
+    reportUserError('Error: File "' + name + '" is not a text file.');
     return;
   }
   if (size > maxSize) {
     resetFileInput();
-    alert('Error: File "' + name + '" is too large. Over ' + (maxSize / 1024) + ' KB.');
+    reportUserError('Error: File "' + name + '" is too large. Over ' + (maxSize / 1024) + ' KB.');
     return;
   }
   const reader = new FileReader();
   reader.onload = (event) => {
+    resetFileInput();
     onLoad(event.target.result, name);
   };
   reader.onerror = () => {
     resetFileInput();
-    alert('Error: Failed to read file "' + name + '".');
+    reportUserError('Error: Failed to read file "' + name + '".');
   };
   reader.readAsText(file, 'utf-8');
 }
@@ -258,12 +254,12 @@ function setupOutputDivs() {
   /** @type {HTMLCollection} */
   const outputs = document.getElementsByClassName(OUTPUT_CLASS);
   if (!outputs || !outputs.length) {
-    alert('Page invalid: required output elements missing: class: ' + OUTPUT_CLASS);
+    reportUserError('Page invalid: required output elements missing: class: ' + OUTPUT_CLASS);
     return;
   }
   if (!page.itrans) {
     // Probably an internal error since default tables should always load.
-    alert('Failed to load itrans conversion tables');
+    reportUserError('Failed to load itrans conversion tables');
     return;
   }
 
@@ -358,20 +354,21 @@ function setupOutputDivs() {
             copyButton.setAttribute('title', 'Copy');
           }, 1500);
         };
-        const fallbackCopy = (text) => {
+        const fallbackCopy = () => {
           outputText.select();
           const ok = document.execCommand('copy');
+          outputText.setSelectionRange(0, 0);
+          outputText.blur();
           showCopyFeedback(ok ? 'Copied!' : 'Copy failed');
-          return ok && text !== undefined;
         };
         copyButton.addEventListener('click', () => {
           const text = 'value' in outputText ? outputText.value : outputText.textContent;
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(text)
               .then(() => showCopyFeedback('Copied!'))
-              .catch(() => fallbackCopy(text));
+              .catch(() => fallbackCopy());
           } else {
-            fallbackCopy(text);
+            fallbackCopy();
           }
         }, false);
       }
@@ -421,6 +418,16 @@ function showTsvLoadedMessage(message, tempItrans) {
 }
 
 /**
+ * Report a user-facing error inline in TSV_INPUT_MESSAGE_ID (or console if missing).
+ *
+ * @param {string} message - error message to display.
+ */
+function reportUserError(message) {
+  console.error(message);
+  showTsvLoadedMessage(message, undefined);
+}
+
+/**
  * Append a warning or note line to TSV_INPUT_MESSAGE_ID without clearing
  * any existing loaded-table status message.
  *
@@ -457,12 +464,12 @@ function loadItransTsvTable(tsvString, name, formElem) {
     showTsvLoadedMessage('Loaded: ' + name, page.itrans);
     return true;
   } catch(err) {
-    const message = 'Error: ' + name + ' has invalid itrans data: ' + err;
+    const errMsg = err?.message || String(err);
+    const message = 'Error: ' + name + ' has invalid itrans data: ' + errMsg;
     if (formElem) {
       formElem.reset();
     }
-    showTsvLoadedMessage(message, undefined);
-    alert(message);
+    reportUserError(message);
     return false;
   }
 }
@@ -612,8 +619,7 @@ function loadTsvId(tsvId) {
     targetUrl = new URL(entry.file, window.location.href).href;
   } catch (e) {
     const msg = 'Invalid table file path configured for ' + tsvId;
-    showTsvLoadedMessage(msg);
-    alert(msg);
+    reportUserError(msg);
     return;
   }
 
@@ -640,9 +646,9 @@ function loadTsvId(tsvId) {
       if (loadSeq !== tsvLoadSeq || (error && error.name === 'AbortError')) {
         return;
       }
-      const msg = `${entry.id} (${entry.name}) load failed: ${error}`;
-      showTsvLoadedMessage(msg);
-      alert(msg);
+      const errMsg = error?.message || String(error);
+      const msg = `${entry.id} (${entry.name}) load failed: ${errMsg}`;
+      reportUserError(msg);
     })
     .finally(() => {
       if (activeTsvAbortController === controller) {
@@ -668,21 +674,29 @@ function setupInputText() {
   page.inputTextElem = document.getElementById(INPUT_ID);
 
   if (!page.inputTextElem) {
-    alert('Page invalid: required input element missing: id: ' + INPUT_ID);
+    reportUserError('Page invalid: required input element missing: id: ' + INPUT_ID);
     return;
   }
 
   // Wait briefly for pauses between keypresses before running conversion.
+  // On paste, run immediately once and skip the follow-up input event.
   const doneTypingInterval = 200; // time in ms
+  let justPasted = false;
   page.inputTextElem.addEventListener('input', () => {
+    if (justPasted) {
+      justPasted = false;
+      return;
+    }
     clearTimeout(typingTimer);
     typingTimer = setTimeout(() => {
       runAllItrans();
     }, doneTypingInterval);
   });
   page.inputTextElem.addEventListener('paste', () => {
+    justPasted = true;
     clearTimeout(typingTimer);
-    setTimeout(() => {
+    typingTimer = setTimeout(() => {
+      justPasted = false;
       runAllItrans();
     }, 0);
   });
@@ -723,7 +737,7 @@ function setupWebPage() {
     // dataFileForm is form with input field to load custom data file
     const dataFileForm = document.getElementById(TSV_FORM_ID);
     if (!dataFileForm) {
-      alert('Page invalid: required form missing : id: ' + TSV_FORM_ID);
+      reportUserError('Page invalid: required form missing : id: ' + TSV_FORM_ID);
       return;
     }
 

@@ -89,6 +89,9 @@ export class Itrans {
    */
 
   convert(input, {language, outputFormat = OUTPUT_FORMAT.unicodeNames} = {}) {
+    if (typeof input !== 'string') {
+      input = input == null ? '' : String(input);
+    }
     const table = this.itransTable;
     const output = []; // collect each converted letters here
     let length = input.length;

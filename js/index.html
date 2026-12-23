@@ -3,7 +3,8 @@
 <head>
   <!-- Security Policy ======================================== -->
   <!-- Note: sha256 hash matches the inline Google Analytics (gtag.js) script; update it if that script changes. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8rmBytCeHldLk2kGHzrOZ02t80QV4GCsAAs4GF8usqo=' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://www.aczoom.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8rmBytCeHldLk2kGHzrOZ02t80QV4GCsAAs4GF8usqo=' https://www.googletagmanager.com; style-src 'self'; font-src 'self'; img-src 'self' https://www.aczoom.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
 
   <!-- Add any Google analytics script here (and update Security Policy section) ==== -->
 <!-- Google tag (gtag.js) -->
@@ -46,22 +47,22 @@
 <div class="container">
   <!-- columns should be the immediate child of a .row -->
 
-  <TABLE>
-    <TR>
-      <TD>
-        <A HREF="https://www.aczoom.com/" TARGET="_top">ACZoom Home</A>
-      </TD>
-      <TD>
-        <A HREF="https://www.aczoom.com/email.html" TARGET="_top">E-mail</A>
-      </TD>
-      <TD>
-        <A HREF="https://www.aczoom.com/itrans/" TARGET="_top">ITRANS</A>
-      </TD>
-      <TD>
-        <A HREF="https://www.aczoom.com/isongs/" TARGET="_top">ITRANS Song Book</A>
-      </TD>
-    </TR>
-  </TABLE>
+  <table>
+    <tr>
+      <td>
+        <a href="https://www.aczoom.com/">ACZoom Home</a>
+      </td>
+      <td>
+        <a href="https://www.aczoom.com/email.html">E-mail</a>
+      </td>
+      <td>
+        <a href="https://www.aczoom.com/itrans/">ITRANS</a>
+      </td>
+      <td>
+        <a href="https://www.aczoom.com/isongs/">ITRANS Song Book</a>
+      </td>
+    </tr>
+  </table>
 
   <h4>Online Interface to Itrans</h4>
   <p>Text to Unicode converter</p>
@@ -75,7 +76,7 @@
           autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
         <br>
         <label for="i-input-file" class="button button-primary">Load text</label>
-        <input type="file" id="i-input-file" class="c-hide button button-primary"><!--hidden by css-->
+        <input type="file" id="i-input-file" accept=".txt,text/plain" class="c-hide button button-primary"><!--hidden by css-->
         <button class="u-pull-right" id="i-input-clear" type="button" value="Clear">Clear</button>
       </form>
       <br>
@@ -113,7 +114,7 @@
       <label for="i-sel-3">Output:</label>
       <select id="i-sel-3">
         <!-- only need the selected language, other languages will be added automatically -->
-        <option value="unicode-names" selected>Unicode Names</option>
+        <option value="unicode-names" selected>Unicode names</option>
       </select>
       <button class="copy-button u-pull-right" type="button" aria-label="Copy output 3 to clipboard" title="Copy">
         <img class="copy-icon" src="images/copy-icon.svg" alt="Copy" title="Copy"/>
@@ -132,7 +133,7 @@
     </div>
     <div class="row">
       <div class="four columns">
-        <input type="file" id="i-data-input" class="c-hide"><!--hidden by css-->
+        <input type="file" id="i-data-input" accept=".tsv,.txt,text/tab-separated-values,text/plain" class="c-hide"><!--hidden by css-->
         <label for="i-data-input" class="button button-primary" title="Load file from disk">Custom file .tsv</label>
       </div>
       <div class="six columns">
@@ -196,7 +197,7 @@ cha{nukta} 0 9  Tha.N na.n OM
 {skier} {face-frown} {face-grin}</pre>
       The above text shows these features:
       <ul>
-        <li>vowels such as <code>a aa</code>, consonants such as <code>ka Kha</code></li>
+        <li>vowels such as <code>a aa</code>, consonants such as <code>ka kha</code></li>
         <li>Unicode code points such as <code>{nukta}</code></li>
         <li>explicit language markers such as <code>#telugu</code></li>
         <li>schwa deletion in Hindi and corresponding sanskrit example: <code>dil</code></li>
