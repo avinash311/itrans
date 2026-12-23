@@ -16,8 +16,11 @@
   <!-- Mobile Specific Metas ================================== -->
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
+  <!-- Security Policy ======================================== -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'none'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://www.aczoom.com; object-src 'none'; base-uri 'self'">
+
   <!-- FONT =================================================== -->
-  <!-- <link href="http://fonts.googleapis.com/css?family=Raleway:400,300,600" rel="stylesheet" type="text/css"> -->
+  <!-- <link href="https://fonts.googleapis.com/css?family=Raleway:400,300,600" rel="stylesheet" type="text/css"> -->
 
   <!-- CSS ==================================================== -->
   <link rel="stylesheet" href="css/normalize.css">
@@ -42,7 +45,7 @@
       <TABLE>
         <TR>
           <TD>
-            Back to <A HREF="http://www.aczoom.com/itrans/online" TARGET="_top">Online itrans</A>
+            Back to <A HREF="https://www.aczoom.com/itrans/online" TARGET="_top">Online itrans</A>
           </TD>
         </TR>
       </TABLE>
@@ -84,7 +87,7 @@
       <h4>Using your own character mapping</h4>
       This is a customizable application. The goal is to allow users to provide their own
       input to output mapping, by using their own version of the spreadsheet shown above. While
-      itrans is used for Indic script output, the spreadsheet can be used to for any Unicode
+      itrans is used for Indic script output, the spreadsheet can be used for any Unicode
       conversion of input text, based on one-to-one mapping of each input code to any string
       of Unicode characters.
       <p>
@@ -107,18 +110,18 @@
       <a href="https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/edit?usp=sharing">default spreadsheet for itrans conversion</a> has many cells with notes
       that describe the rows and columns in more detail.
       In short: make sure each row of the <code>INPUT</code> has unique codes with no
-      duplicates. If creating new rows, copy and existing row to make sure it has data
+      duplicates. If creating new rows, copy an existing row to make sure it has data
       in all the columns.</li>
       <li>Once you have the spreadsheet data as you need it, export or download the spreadsheet
       as a tab-separated file. Only tab-separated .tsv files can then be loaded on this web
       page.</li>
       <li>Every spreadsheet program has a way to save a spreadsheet in a Tab-Separated format.
       In the online Google Spreadsheets for example, use the <code>File &rarr; Download As... </code> command with the <code>Tab-separated values (.tsv, current sheet)</code>.
-      Destktop spreadsheet programs may have different ways to do this - for example, the
+      Desktop spreadsheet programs may have different ways to do this - for example, the
       <code>Save As</code> may offer a way to save it in a Tab-Separated format and use a
       <code>.txt</code>
       file extension.. Or there may be an <code>Export</code> command that offers that.</li>
-      <li>The tab-separated text spreadsheet can be loaded using the <em>Load tab-separated spreadsheet with itrans data</em> input field on the <a href="index.html">Online Itrans</a>
+      <li>The tab-separated text spreadsheet can be loaded using the <em>Custom file .tsv</em> input field on the <a href="index.html">Online Itrans</a>
       page.</li>
       <li>If the spreadsheet has no errors, it will be loaded and a message printed in the section above. If there are errors, it will pop up a dialog box with the error message.</li>
       </ol>
@@ -152,14 +155,14 @@
       <h4>Modifications to the spreadsheet</h4>
       <ol>
       <li>The above section outlines the steps to upload a modified spreadsheet. This section
-      desribes the kinds of changes that can be done. New rows can be added (for new
+      describes the kinds of changes that can be done. New rows can be added (for new
       characters), new columns can be added (for new languages).
       </li>
       <li>If a new column is added, it will be automatically added to the
       <em>Default output</em>
       drop-down list. Alternately, use <code>#language your-text</code>
       to enter that text in the Enter itrans input: box. See the
-      <a href="index.html#example">Examples</a> present on the online itrans page.
+      <a href="index.html#examples">Examples</a> present on the online itrans page.
       The name of the column for a language name must be of the form <code>#name</code>
       And if the custom spreadsheet has language columns deleted, that will remove
       those languages from the drop-down list.
@@ -202,7 +205,7 @@
       <TABLE>
         <TR>
           <TD>
-            Back to <A HREF="http://www.aczoom.com/itrans/online" TARGET="_top">Online itrans</A>
+            Back to <A HREF="https://www.aczoom.com/itrans/online" TARGET="_top">Online itrans</A>
           </TD>
         </TR>
       </TABLE>

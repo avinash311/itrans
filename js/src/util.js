@@ -26,7 +26,7 @@ export function escapeRegExp(string){
   * 0 hex to 10FFFF hex are valid Unicode values, but we match all 6 hex digits below
   * to catch any misadvertently entered Unicode values.
   */
-const UNICODE_CODE_POINT_RE = /([Uu]\+[0-9A-Fa-f]{4,6})/;
+const UNICODE_CODE_POINT_RE = /[Uu]\+([0-9A-Fa-f]{4,6})/g;
 // if needed, exact RegExp for Unicode: /([Uu]\+(?:01|0[\dA-Fa-f])[\dA-Fa-f]{4}/;
 
 /**
@@ -36,20 +36,10 @@ const UNICODE_CODE_POINT_RE = /([Uu]\+[0-9A-Fa-f]{4,6})/;
  * @param {string} string String to un-escape, i.e, convert all U+n codes to \u codes.
  */
 export function expandUnicodeIds(string) {
-  const tokens = string.split(UNICODE_CODE_POINT_RE);
-  const output = [];
-  tokens.forEach( (token) => {
-    let out = token;
-    if (UNICODE_CODE_POINT_RE.test(token)) {
-      const code = parseInt(token.substring(2), 16);
-      const max = 0x10FFFF; // Any higher than this is not a Unicode code point
-      if (code <= max) {
-        out = String.fromCodePoint(code);
-      }
-    }
-    output.push(out);
+  return string.replace(UNICODE_CODE_POINT_RE, (match, hex) => {
+    const code = parseInt(hex, 16);
+    return code <= 0x10FFFF ? String.fromCodePoint(code) : match;
   });
-  return output.join('');
 }
 /* ========================================================================== */
 
@@ -62,12 +52,14 @@ export function expandUnicodeIds(string) {
  *
  * @param {array} strings All the literal strings to add to the RegExp.
  * @param {boolean} escapeString If true: call escapeRegExp on each string.
- * @param {string} suffix Add this non matching RE to end of string
- * @returns {RegExp} Returns the regexp in the form ^(str1|str2|...)suffix or (or /(?!)/ when empty)
+ * @param {string} suffix Add this non matching RE to end of string.
+ * @param {string} flags Optional RegExp flags (e.g., 'y' for sticky matching; omits leading '^').
+ * @returns {RegExp} Returns the regexp in the form ^(str1|str2|...)suffix (or /(?!)/ when empty)
  */
-export function createLiteralsRegExp(strings, escapeString = true, suffix = '') {
+export function createLiteralsRegExp(strings, escapeString = true, suffix = '', flags = '') {
+  const isSticky = flags.includes('y');
   if (!strings || strings.length === 0) {
-    return /(?!)/; // always fails (matches nothing)
+    return isSticky ? /(?!)/y : /(?!)/; // always fails (matches nothing)
   }
 
   // sort in descending order, so longer length strings come earlier
@@ -77,7 +69,8 @@ export function createLiteralsRegExp(strings, escapeString = true, suffix = '') 
     sorted = sorted.map(escapeRegExp);
   }
 
-  return new RegExp('^(' + sorted.join('|') + ')' + suffix);
+  const anchor = isSticky ? '' : '^';
+  return new RegExp(anchor + '(' + sorted.join('|') + ')' + suffix, flags);
 }
 
 /* ========================================================================== */
@@ -101,13 +94,11 @@ export function toHtmlCodes(input) {
       output += input.charAt(i);
     } else if (u < 65536) {
       // integer in base-16 encoding, padded to 4 hex digits
-      const hex = ('0000' + u.toString(16)).slice(-4);
-      output += '&#x' + hex.toUpperCase() + ';';
+      output += '&#x' + u.toString(16).padStart(4, '0').toUpperCase() + ';';
     } else {
       // Unicode surrogate pairs, uses 2 characters in the input.
       // Output a single &#x 6 digit hex code.
-      const hex = ('00' + u.toString(16)).slice(-6);
-      output += '&#x' + hex.toUpperCase() + ';';
+      output += '&#x' + u.toString(16).padStart(6, '0').toUpperCase() + ';';
       count = 2;
     }
   }
@@ -116,41 +107,22 @@ export function toHtmlCodes(input) {
 
 /**
  * Convert string \uNNNN sequences to the corresponding Javascript characters.
- * Converts 4 hex digits, as well as 6 digit hex \u{nnnnnn} forms.
- * This function may not be needed, since Javascript automatically does
- * this when it executes statements such as: a = '\u09C5'.
+ * Converts 4 hex digits, as well as 1-6 digit hex \u{n...n} forms.
+ * Needed for escape sequences loaded dynamically from TSV files at runtime.
  *
- * A JavaScript string is a sequence of UTF-16 code points.
+ * A JavaScript string is a sequence of UTF-16 code units.
  *
  * @param {string} input String to convert.
- * @returns {string} Javascript string, usually Unicode encoded as UCS-2
+ * @returns {string} Javascript string
  */
 
-const JS_UNICODE_RE = /(\\u[0-9A-Fa-f]{4}|\\u\{[0-9A-Fa-f]{5,6}\})/;
+const JS_UNICODE_RE = /\\u(?:([0-9A-Fa-f]{4})|\{([0-9A-Fa-f]{1,6})\})/g;
 
-export function toJSString(input) { 
-  let tokens = input.split(JS_UNICODE_RE);
-  let output = [];
-  for (let i = 0; i < tokens.length; i++) {
-    let token = tokens[i];
-    let n;
-    if (JS_UNICODE_RE.test(token)) {
-      if (token[2] === '{') {
-        n = token.substring(3, token.length - 1);
-      } else {
-        n = token.substring(2);
-      }
-      const code = parseInt(n, 16);
-      if (code <= 0x10FFFF) {
-        output.push(String.fromCodePoint(code));
-      } else {
-        output.push(token);
-      }
-    } else {
-      output.push(token);
-    }
-  }
-  return output.join('');
+export function toJSString(input) {
+  return input.replace(JS_UNICODE_RE, (match, fixedHex, bracedHex) => {
+    const code = parseInt(bracedHex || fixedHex, 16);
+    return code <= 0x10FFFF ? String.fromCodePoint(code) : match;
+  });
 }
 
 /* ========================================================================== */

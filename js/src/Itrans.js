@@ -8,8 +8,6 @@
  * http://www.aczoom.com/itrans/
  */
 
-/*jshint esversion: 6 */
-
 /**
  * Load and operate on the tables that map itrans input to Unicode output.
  *
@@ -82,9 +80,11 @@ export class Itrans {
    * UTF-8, HTML7, or even just the Unicode names corresponding to each input itrans code.
    *
    * @param {string} input String with itrans code tokens to convert.
-   * @param {string} language If a valid language, start of string is assumed to be
+   * @param {object} [options] Conversion options.
+   * @param {string} [options.language] If a valid language, start of string is assumed to be
    *     itrans encoded text for that language. Otherwise, a language marker is necessary to
    *     indicate itrans encoded text, such as #sanskrit ka kha ...
+   * @param {string} [options.outputFormat=OUTPUT_FORMAT.unicodeNames] Output format.
    * @returns {string} Returns converted text.
    */
 
@@ -98,7 +98,6 @@ export class Itrans {
     let inItrans = Boolean(prevLanguage);
     let inCommentBlock = false;
     let inConsonants = false; // track whether we are in the middle or end of consonants
-    let prevRow;
     let prevName;
     let prevType;
 
@@ -134,14 +133,13 @@ export class Itrans {
 
     let consumed;
 
-    // Loop for one more than string length, to handle any END-WORD-VOWEL processing
-    for (let start = 0; start <= length; start += consumed) {
+    // Loop for one extra iteration when ending in consonants, to handle END-WORD-VOWEL.
+    for (let start = 0; start < length || (start === length && inConsonants); start += consumed) {
 
-      // Since we loop for one extra time, start may be == length,  current will be ''
-      const current = input.slice(start);
-
-      // Match next itrans token in the input
-      const {matched, row: nextRow} = this.match(current, {inItrans, inCommentBlock, inConsonants});
+      // Match next itrans token at offset `start` in the input (skipped at EOF).
+      const {matched, row: nextRow} = start < length
+        ? this.match(input, {inItrans, inCommentBlock, inConsonants}, start)
+        : {matched: null, row: undefined};
 
       const nextName = nextRow && table.rowName(nextRow);
       const nextType = nextRow && table.rowType(nextRow);
@@ -190,10 +188,16 @@ export class Itrans {
         const replacement = table.rowLanguage(nextRow, prevLanguage);
         output.push(outputRow(nameN, replacement, outputFormat));
       } else {
-        // Echo one character, not an itrans code
-        // Note that current may be '', but we still increment by 1 to allow loop to terminate.
-        consumed = 1;
-        output.push(current.charAt(0));
+        // Echo one character (or full code point for surrogate pairs), not an itrans code.
+        if (start >= length) {
+          consumed = 1;
+          output.push('');
+        } else {
+          const codePoint = input.codePointAt(start);
+          consumed = codePoint > 0xFFFF ? 2 : 1;
+          const ch = input.slice(start, start + consumed);
+          output.push(outputFormat === OUTPUT_FORMAT.html7 ? toHtmlCodes(toSafeHtml(ch)) : ch);
+        }
       }
 
       if (!(consumed > 0)) {
@@ -204,7 +208,7 @@ export class Itrans {
       // Update all state variables for next time around the loop.
 
       if (nextName === RESERVED_NAMES.itransToggle) {
-        inItrans = !inItrans;
+        inItrans = !inItrans && Boolean(prevLanguage);
       } else if (nextName === RESERVED_NAMES.startComment) {
         inCommentBlock = true;
         inItrans = false;
@@ -226,9 +230,14 @@ export class Itrans {
         inConsonants = false;
       }
 
-      prevRow = nextRow;
-      prevName = nextName;
-      prevType = nextType;
+      // Preserve previous cluster token across nukta/no-output so e.g. k{}Qka
+      // still remembers the preceding no-ligature command.
+      const keepClusterPrev = inConsonants &&
+        (nextName === RESERVED_NAMES.nukta || nextName === RESERVED_NAMES.noOutput);
+      if (!keepClusterPrev) {
+        prevName = nextName;
+        prevType = nextType;
+      }
     }
 
     return output.join('');
@@ -246,17 +255,20 @@ export class Itrans {
    * example: ki or tkii etc use i and ii dependent vowels while kai tkaii have full vowels
    * i and ii and dependent vowel a.
    *
-   * @param {string} current This is a line or word or syllable to match.
-   * @param {boolean} inConsonants Set this to true if input has seen C1C2... sequence
+   * @param {string} current Input string to match against.
+   * @param {object} state Match state flags.
+   * @param {boolean} state.inConsonants Set this to true if input has seen C1C2... sequence
    *     of consonants, which means if the next match is a VOWEL, return a DEPENDENT-VOWEL
    *     instead.
-   * @param {boolean} inItrans Set this to true if input should match all itrans codes,
+   * @param {boolean} state.inItrans Set this to true if input should match all itrans codes,
    *     otherwise, only looks for language markers and toggle and comment markers.
+   * @param {boolean} state.inCommentBlock Set this to true when inside a block comment.
+   * @param {number} [startIndex=0] Character offset when using sticky regexes.
    * @returns {object} {matched: string matched, row: array}
    *     matched: is in the portion of the current string matched.
    *     row: is the row at itransRows[index]
    */
-  match(current, {inItrans, inCommentBlock, inConsonants}) {
+  match(current, {inItrans, inCommentBlock, inConsonants}, startIndex = 0) {
 
     const table = this.itransTable;
     // Inside a block comment, only match end-comment markers.
@@ -265,14 +277,14 @@ export class Itrans {
     // when inItrans is true or false, and match all itrans codes when inItrans is true.
     let matchResult;
     if (inCommentBlock) {
-      matchResult = table.matchRe(current, table.endCommentRe);
+      matchResult = table.matchRe(current, table.endCommentRe, startIndex);
     } else {
-      matchResult = table.matchRe(current, table.toggleRe);
+      matchResult = table.matchRe(current, table.toggleRe, startIndex);
       if (!matchResult.matched) {
-        matchResult = table.matchRe(current, table.languagesRe);
+        matchResult = table.matchRe(current, table.languagesRe, startIndex);
       }
       if (!matchResult.matched && inItrans) {
-        matchResult = table.matchRe(current, table.itransRe);
+        matchResult = table.matchRe(current, table.itransRe, startIndex);
       }
     }
 
@@ -302,18 +314,17 @@ export class Itrans {
 /* ========================================================================== */
 
 function outputRow(name, replacement, outputFormat) {
-  let output;
   if (outputFormat === OUTPUT_FORMAT.unicodeNames) {
-    output = BracesPair.wrap(name); // For Unicode output, use the name in braces
-  } else if (outputFormat === OUTPUT_FORMAT.utf8) {
+    return BracesPair.wrap(name); // For Unicode output, use the raw name in braces
+  }
+  if (outputFormat === OUTPUT_FORMAT.utf8) {
     return typeof replacement === 'string' ? replacement : '';
-  } else if (outputFormat === OUTPUT_FORMAT.html7) {
+  }
+  if (outputFormat === OUTPUT_FORMAT.html7) {
     // Spreadsheet may be missing some columns - especially for rows added programatically.
     // Return '' when replacement is not a string.
-    output = typeof replacement === 'string' ? replacement : '';
-  } else {
-    throw Error('Unsupported output format: ' + outputFormat);
+    const output = typeof replacement === 'string' ? replacement : '';
+    return toHtmlCodes(toSafeHtml(output));
   }
-
-  return toHtmlCodes(toSafeHtml(output));
+  throw Error('Unsupported output format: ' + outputFormat);
 }

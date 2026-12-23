@@ -19,7 +19,7 @@ th	tha	consonant	u+0925	u+0925	u+0925	u+1161E	u+09A5	u+0A25	u+0AA5	u+0B25	u+0BA4
 d	da	consonant	u+0926	u+0926	u+0926	u+1161F	u+09A6	u+0A26	u+0AA6	u+0B26	u+0BA4	u+0C26	u+0CA6	u+0D26	u+11326	d	d	d̪	द्‌	d
 dh	dha	consonant	u+0927	u+0927	u+0927	u+11620	u+09A7	u+0A27	u+0AA7	u+0B27	u+0BA4	u+0C27	u+0CA7	u+0D27	u+11327	dh	dh	d̪ʰ	ध्‌	dh
 n	na	consonant	u+0928	u+0928	u+0928	u+11621	u+09A8	u+0A28	u+0AA8	u+0B28	u+0BA8	u+0C28	u+0CA8	u+0D28	u+11328	n	n	n̪	न्‌	n
-^n	nnna	consonant	u+0929	u+0929	u+0929						u+0BA9	u+0C29		u+0D29	#REF!	ṉ	ṉ	n	ऩ्‌	ṉ
+^n	nnna	consonant	u+0929	u+0929	u+0929						u+0BA9	u+0C29		u+0D29	u+0BA9	ṉ	ṉ	n	ऩ्‌	ṉ
 p	pa	consonant	u+092A	u+092A	u+092A	u+11622	u+09AA	u+0A2A	u+0AAA	u+0B2A	u+0BAA	u+0C2A	u+0CAA	u+0D2A	u+1132a	p	p	p	प्‌	p
 ph	pha	consonant	u+092B	u+092B	u+092B	u+11623	u+09AB	u+0A2B	u+0AAB	u+0B2B	u+0BAA	u+0C2B	u+0CAB	u+0D2B	u+1132b	ph	ph	pʰ	फ्‌	ph
 b	ba	consonant	u+092C	u+092C	u+092C	u+11624	u+09AC	u+0A2C	u+0AAC	u+0B2C	u+0BAA	u+0C2C	u+0CAC	u+0D2C	u+1132c	b	b	b	ब्‌	b
@@ -27,10 +27,10 @@ bh	bha	consonant	u+092D	u+092D	u+092D	u+11625	u+09AD	u+0A2D	u+0AAD	u+0B2D	u+0BAA
 m	ma	consonant	u+092E	u+092E	u+092E	u+11626	u+09AE	u+0A2E	u+0AAE	u+0B2E	u+0BAE	u+0C2E	u+0CAE	u+0D2E	u+1132e	m	m	m	म्‌	m
 y	ya	consonant	u+092F	u+092F	u+092F	u+11627	u+09AF	u+0A2F	u+0AAF	u+0B2F	u+0BAF	u+0C2F	u+0CAF	u+0D2F	u+1132f	y	y	j	य्‌	y
 r	ra	consonant	u+0930	u+0930	u+0930	u+11628	u+09B0	u+0A30	u+0AB0	u+0B30	u+0BB0	u+0C30	u+0CB0	u+0D30	u+11330	r	r	ɾ	र्‌	r
-R	rra	consonant	u+0931	u+0931	u+0931		u+09DC				u+0BB1	u+0C31	u+0CB1	u+0D31	#REF!	ṟ	ṟ	r	ऱ्‌	ṟ
+R	rra	consonant	u+0931	u+0931	u+0931		u+09DC				u+0BB1	u+0C31	u+0CB1	u+0D31	u+0BB1	ṟ	ṟ	r	ऱ्‌	ṟ
 l	la	consonant	u+0932	u+0932	u+0932	u+11629	u+09B2	u+0A32	u+0AB2	u+0B32	u+0BB2	u+0C32	u+0CB2	u+0D32	u+11332	l	l	l	ल्‌	l
 ld | L	lla	consonant	u+0933	u+0933	u+0933	u+1162F		u+0A33	u+0AB3	u+0B33	u+0BB3	u+0C33	u+0CB3	u+0D33	u+11333	l̤ 	ḷ 	ɭ 	ळ्‌	ḷ 
-zh	llla	consonant	u+0934	u+0934	u+0934						u+0BB4	u+0C34	u+0CDE	u+0D34	#REF!	ḻ	ḻ	ɻ	ऴ्‌	ḻ
+zh	llla	consonant	u+0934	u+0934	u+0934						u+0BB4	u+0C34	u+0CDE	u+0D34	u+0BB4	ḻ	ḻ	ɻ	ऴ्‌	ḻ
 v	va	consonant	u+0935	u+0935	u+0935	u+1162A	u+09AC	u+0A35	u+0AB5	u+0B35	u+0BB5	u+0C35	u+0CB5	u+0D35	u+11335	v	v	ʋ	व्‌	v
 sh	sha	consonant	u+0936	u+0936	u+0936	u+1162B	u+09B6	u+0A36	u+0AB6	u+0B36	u+0BB6	u+0C36	u+0CB6	u+0D36	u+11336	ś	ś	ʃ	श्‌	ś
 Sh	ssa	consonant	u+0937	u+0937	u+0937	u+1162C	u+09B7	ਸ਼਼	u+0AB7	u+0B37	u+0BB7	u+0C37	u+0CB7	u+0D37	u+11337	ṣ	ṣ	ʂ	ष्‌	ṣ

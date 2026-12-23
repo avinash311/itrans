@@ -5,13 +5,8 @@
  */
 
 import assert from 'node:assert';
-import fs from 'node:fs';
-import path from 'node:path';
-import { constants } from '../src/constants.js';
 import {
-  BracesPair,
   createLiteralsRegExp,
-  escapeRegExp,
   expandUnicodeIds,
   toHtmlCodes,
   toJSString,
@@ -120,12 +115,25 @@ describe('util', () => {
       assert.equal(re.exec('kha')[1], 'kh');
       assert.equal(re.exec('kSha')[1], 'kSh');
     });
+
+    it('supports sticky matching at a given lastIndex without ^ anchor', () => {
+      const re = createLiteralsRegExp(['k', 'kh'], true, '', 'y');
+      re.lastIndex = 2;
+      assert.equal(re.exec('xxkha')[1], 'kh');
+      const empty = createLiteralsRegExp([], true, '', 'y');
+      assert.equal(empty.sticky, true);
+      assert.equal(empty.test('abc'), false);
+    });
   });
 
   /* ================================================================ */
   describe('To Javascript Characters edge cases', () => {
     it('leaves out-of-range unicode escape unchanged', () => {
       assert.equal(toJSString('\\u{110000}'), '\\u{110000}');
+    });
+
+    it('expands 1-4 hex digit braced unicode escapes', () => {
+      assert.equal(toJSString('\\u{41}\\u{915}\\u{1F600}'), 'A\u0915\uD83D\uDE00');
     });
   });
 

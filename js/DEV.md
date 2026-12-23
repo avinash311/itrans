@@ -57,7 +57,7 @@ esbuild, mocha, etc.
 `./node_modules/.bin/esbuild`
 `./node_modules/.bin/mocha`
 
-Normally, the above programs are run automatically using the `scripts` section of `package.json` by using `npm run browserify` for example.
+Normally, the above programs are run automatically using the `scripts` section of `package.json` by using `npm run build` for example.
 
 # Bundle all the code into dist/itrans_bundle.js
 
@@ -103,7 +103,7 @@ node makeData.js CUSTOM http://....
 node makeData.js CUSTOM local_file.tsv.txt
 
 All these commands will create CUSTOM.tsv file, which can be read and loaded into ItransTable.
-The files DEFAULT_TSV.js and browser.js show how that is done.
+`src/constants.js` and `browser.js` show how the built-in TSV tables are configured and loaded.
 
 # Update default/pre-loaded tables
 node makeData DEFAULT
@@ -128,7 +128,7 @@ This has to be edited only if the `index.html` was changed to new new objects.
 This is the Javascript that is loaded by `index.html`.
 Edit this as needed to support your customized version of `index.html` and to load your customized version of the spreadsheet (if you are not using the default).
 
-After any change to the Javascript file, run `npm run browserify` to recreate the `dist/itrans_bundle.js` which is the script loaded in `index.html`.
+After any change to the Javascript file, run `npm run build` to recreate the `dist/itrans_bundle.js` which is the script loaded in `index.html`.
 
 # Additional external dependencies
 

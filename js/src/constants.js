@@ -13,11 +13,11 @@
 /*jshint node: true */
 
 /* ========================================================================== */
-const TITLES_MAP = {
+const TITLES_MAP = Object.freeze({
   input: 'INPUT', // itrans input code, column contents: a aa .h
   type: 'INPUT-TYPE', // Input type: consonant, vowel, command, etc.
   unicodeName: 'CODE-NAME', // Unicode character name, column contents:  A AA VIRAMA
-};
+});
 /* ========================================================================== */
 
 export const constants = Object.freeze({
@@ -45,7 +45,7 @@ export const constants = Object.freeze({
   /**
    * The table title row contains all these columns at a minimum.
    */
-  REQUIRED_TITLES: Object.values(TITLES_MAP),
+  REQUIRED_TITLES: Object.freeze(Object.values(TITLES_MAP)),
 
   /** Each language name starts with this character */
   LANGUAGE_PREFIX: '#',
@@ -58,13 +58,13 @@ export const constants = Object.freeze({
   DEPENDENT_VOWEL_PREFIX: 'dv-',
 
   /** Reserved words: Values used in the TITLES.type column data describing row data */
-  ROW_TYPE: {
+  ROW_TYPE: Object.freeze({
     consonant: 'consonant', // consecutive consonants have to be treated specially
     vowel: 'vowel', // vowel input code (a, aa, i)
     dependentVowel: 'dependent-vowel', // uses same input code as full vowels
     command: 'command', // for itrans commands such as _ {} #sanskrit ## etc
     normal: '', // all other types, require no special processing
-  },
+  }),
 
   /**
     * Reserved words: Values used in the TITLES.unicodeName column. These rows are used
@@ -77,7 +77,7 @@ export const constants = Object.freeze({
     * ending vowel (ending dependent-vowel). For Sanskrit, the table usually defines it as the
     * virama, for hindi it is defined as the schwa (dv-a).
     */
-  RESERVED_NAMES: {
+  RESERVED_NAMES: Object.freeze({
     consonantsJoiner: 'consonants-joiner',
     endWordVowel: 'end-word-vowel',
     noLigature: 'no-ligature',
@@ -86,14 +86,14 @@ export const constants = Object.freeze({
     startComment: 'start-comment',
     endComment: 'end-comment',
     nukta: 'nukta', // this is considered a consonant-modifier for the previous consonant
-  },
+  }),
 
   /** Supported output format types */
-  OUTPUT_FORMAT: {
+  OUTPUT_FORMAT: Object.freeze({
     utf8: 'UTF-8',
     unicodeNames: 'UNICODE-NAMES', // output as names, so k -> {KA}
     html7 : 'HTML7', // output as HTML code &#xNNNN; for non-ASCII Unicode code points
-  },
+  }),
 
   /**
     * Built-in TSV table identifiers supported via ?tsv=<id>

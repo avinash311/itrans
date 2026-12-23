@@ -1,5 +1,11 @@
 # ChangeLog
 
+## Version 0.7.2
+  * 2026-12-23
+  * Many code updates using the free tier of antigravity (10 minutes of usage used up all quota).
+    Cleanup and fixing edge cases.
+  * agy also reported bad text in grantha rows in itrans53 spreadsheet. Fixed by using tamil codes for grantha.
+
 ## Version 0.7.1
   * 2026-12-19
   * Cleanup only. No functional changes.

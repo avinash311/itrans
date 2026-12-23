@@ -9,16 +9,14 @@
 
 import assert from 'node:assert';
 import fs from 'node:fs';
-import path from 'node:path';
 import { constants } from '../src/constants.js';
-import { Itrans } from  '../src/Itrans.js';
+import { Itrans } from '../src/Itrans.js';
 
 const readDataTsv = (fileName) =>
   fs.readFileSync(new URL(`../data/${fileName}`, import.meta.url), 'utf8');
 
 // NOTE: using the actual DEFAULT table, also used in online itrans.
 // Tests may fail if the table is changed. Update tests in that case.
-const TEST_TSV_URL = new URL('../data/DEFAULT.tsv', import.meta.url); // TEST.tsv
 const content = readDataTsv('DEFAULT.tsv');
 
 const itrans = new Itrans();
@@ -150,9 +148,10 @@ describe('Itrans', () => {
     });
 
     it('without itrans-toggle in tsv, itrans stays on and after stray */ also (baraha-north)', () => { 
+      // In baraha-north.tsv, '#' is svarita (dependent-vowel), not a language prefix.
       assert.equal(
         barahaItrans.convert('ka ## ma */ ja', opts),
-        '{ka}{dv-a} ## {ma}{dv-a} */ {ja}{dv-a}'
+        '{ka}{dv-a} {svarita}{svarita} {ma}{dv-a} */ {ja}{dv-a}'
      );
     });
   });
@@ -180,6 +179,91 @@ describe('Itrans', () => {
         instance.convert('ka', {language: '#test', outputFormat: OUTPUT_FORMAT.utf8}),
         'KA'
       );
+    });
+
+    it('rejects headerless TSV with a clear error', () => {
+      const instance = new Itrans();
+      assert.throws(() => instance.load('foo\tbar\n1\t2'), /missing required header row/);
+      assert.notEqual(instance.itransTable.columnIndex, undefined);
+    });
+
+    it('caps exponential {name} expansion in custom TSV cells', () => {
+      const bomb = [
+        'INPUT\tCODE-NAME\tINPUT-TYPE\t#t',
+        'e\te\t\t' + 'x'.repeat(50),
+        'd\td\t\t' + '{e}'.repeat(20),
+        'c\tc\t\t' + '{d}'.repeat(20),
+        'b\tb\t\t' + '{c}'.repeat(20),
+        'a\ta\t\t' + '{b}'.repeat(20),
+      ].join('\n');
+      assert.throws(() => new Itrans().load(bomb), /exceeds maximum length/);
+    });
+  });
+
+  /* ================================================================ */
+  describe('Regression tests (security & edge cases)', () => {
+    it('escapes unmatched HTML and non-ASCII characters in html7 output', () => {
+      const opts = {language: '#sanskrit', outputFormat: OUTPUT_FORMAT.html7};
+      assert.equal(
+        itrans.convert('## <script>&"\'', opts),
+        ' &lt;script&gt;&amp;&quot;&#x27;'
+      );
+      assert.equal(
+        itrans.convert('## café \uD83D\uDE00', opts),
+        ' caf&#x00E9; &#x01F600;'
+      );
+    });
+
+    it('preserves no-ligature across nukta in consonant clusters', () => {
+      assert.equal(
+        itrans.convert('k{}Qka', {language: '#sanskrit', outputFormat: OUTPUT_FORMAT.unicodeNames}),
+        '{ka}{no-ligature}{nukta}{ka}{dv-a}'
+      );
+      assert.equal(
+        itrans.convert('k{nukta}ma', {language: '#sanskrit', outputFormat: OUTPUT_FORMAT.unicodeNames}),
+        '{ka}{nukta}{consonants-joiner}{ma}{dv-a}'
+      );
+    });
+
+    it('does not enable itrans mode on ## when no language is active', () => {
+      assert.equal(
+        itrans.convert('## ka', {outputFormat: OUTPUT_FORMAT.utf8}),
+        ' ka'
+      );
+    });
+
+    it('emits raw CODE-NAMEs in unicodeNames output without HTML escaping', () => {
+      const customTsv = [
+        'INPUT\tCODE-NAME\tINPUT-TYPE\t#t',
+        'a\ta&b\tvowel\tA',
+        'b\tcafé\tvowel\tB',
+      ].join('\n');
+      const instance = new Itrans().load(customTsv);
+      assert.equal(
+        instance.convert('ab', {language: '#t', outputFormat: OUTPUT_FORMAT.unicodeNames}),
+        '{a&b}{café}'
+      );
+    });
+
+    it('matches Unicode language names and does not misclassify # CODE-NAMEs', () => {
+      const customTsv = [
+        'INPUT\tCODE-NAME\tINPUT-TYPE\t#देव',
+        'k\tka\tconsonant\tक',
+        '###\t#hash\tcommand\t#',
+      ].join('\n');
+      const instance = new Itrans().load(customTsv);
+      assert.equal(
+        instance.convert('#देव k', {outputFormat: OUTPUT_FORMAT.utf8}),
+        'क'
+      );
+      assert.equal(
+        instance.convert('{#hash}', {outputFormat: OUTPUT_FORMAT.utf8}),
+        '{#hash}'
+      );
+    });
+
+    it('returns undefined from getRowForName when missing', () => {
+      assert.equal(itrans.itransTable.getRowForName('does-not-exist'), undefined);
     });
   });
 

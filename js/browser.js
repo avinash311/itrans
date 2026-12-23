@@ -55,10 +55,6 @@ const URL_PARAM_TSV = 'tsv';
  * @property {HTMLSelectElement} selectElem - dropdown with all the script names
  * @property {HTMLTextAreaElement} textElem - displays itrans converted output
  */
-function OutputDiv(selectElem, textElem) {
-  this.selectElem = selectElem;
-  this.textElem = textElem;
-}
 
 /**
  * Store all the web page input and output elements along with objects to be
@@ -88,6 +84,14 @@ const page = {
 
 // Track output containers that already have event listeners attached across TSV reloads
 const initializedOutputs = new WeakSet();
+// Track whether ?s= URL scripts have already been applied (initial load only)
+let hasAppliedUrlScripts = false;
+let urlOutputCount = null;
+// Track active TSV table load to prevent race conditions / stale overwrites
+let tsvLoadSeq = 0;
+let activeTsvAbortController = null;
+// Debounce timer identifier for interactive input conversion
+let typingTimer = null;
 
 // select element drop-down elements are synced with the spreadsheet languages
 // and some custom names and additions made
@@ -128,6 +132,9 @@ function runItrans(inputText, outputDiv) {
  * Uses outputDivs array from outer scope.
  */
 function runAllItrans () {
+  if (!page.inputTextElem || !page.itrans) {
+    return;
+  }
   page.outputDivs.forEach((outputDiv) => {
     runItrans(page.inputTextElem.value, outputDiv);
   });
@@ -141,28 +148,44 @@ function runAllItrans () {
  * @param {number} maxSize - maximum allowed file size in bytes.
  * @param {function(string, string): void} onLoad - callback receiving (data, filename).
  */
-function readLocalTextFile(fileId, formId, maxSize, onLoad) {
-  if (!fileId || !fileId.files || !fileId.files.length) {
+function isAllowedTextFile(file) {
+  const {name, type} = file;
+  if (!type || type.startsWith('text/')) {
+    return true;
+  }
+  const lowerName = (name || '').toLowerCase();
+  if (lowerName.endsWith('.tsv') || lowerName.endsWith('.txt')) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Validate and read a local text file selected via an <input type="file"> element.
+ *
+ * @param {HTMLInputElement} fileInput - <input type="file"> element.
+ * @param {number} maxSize - maximum allowed file size in bytes.
+ * @param {function(string, string): void} onLoad - callback receiving (data, filename).
+ */
+function readLocalTextFile(fileInput, maxSize, onLoad) {
+  if (!fileInput || !fileInput.files || !fileInput.files.length) {
     return;
   }
 
-  if (!(window && window.File && window.FileReader && window.FileList && window.Blob)) {
-    formId.reset();
-    alert('Error: This browser does not support file loading (old browser?).');
-    return;
-  }
+  const resetFileInput = () => {
+    fileInput.value = '';
+  };
 
-  const file = fileId.files[0];
-  const {name, type, size} = file;
-  if (type && !type.startsWith('text')) {
-    // Sometimes type is undefined, so skip this check in that case.
-    formId.reset();
+  const file = fileInput.files[0];
+  const {name, size} = file;
+  if (!isAllowedTextFile(file)) {
+    resetFileInput();
     alert('Error: File "' + name + '" is not a text file.');
     return;
   }
   if (size > maxSize) {
-    formId.reset();
-    alert('Error: File "' + name + '" is too large. Over ' + (maxSize / 1000) + 'k.');
+    resetFileInput();
+    alert('Error: File "' + name + '" is too large. Over ' + (maxSize / 1024) + ' KB.');
     return;
   }
   const reader = new FileReader();
@@ -170,22 +193,22 @@ function readLocalTextFile(fileId, formId, maxSize, onLoad) {
     onLoad(event.target.result, name);
   };
   reader.onerror = () => {
-    formId.reset();
+    resetFileInput();
     alert('Error: Failed to read file "' + name + '".');
   };
-  reader.readAsText(file);
+  reader.readAsText(file, 'utf-8');
 }
 
 /**
  * Load itrans input text into page.inputTextElem from a file.
  * After it is loaded runs itrans conversions to update all page.outputDivs.
  *
- * @param {object} fileId - <input type="file"> element which contains local
+ * @param {HTMLInputElement} fileInput - <input type="file"> element which contains local
  *     file data loaded from user's browser.
- * @param {object} formId - web form that includes the fileId element.
  */
-function loadInputFile(fileId, formId) {
-  readLocalTextFile(fileId, formId, MAX_INPUT_SIZE, (data) => {
+function loadInputFile(fileInput) {
+  readLocalTextFile(fileInput, MAX_INPUT_SIZE, (data) => {
+    clearTimeout(typingTimer);
     page.inputTextElem.value = data;
     // Code modified page.inputTextElem does not fire on the events, so
     // have to do it here.
@@ -246,49 +269,59 @@ function setupOutputDivs() {
 
   page.outputDivs = [];
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const scriptsIn = urlParams.get(URL_PARAM_SCRIPTS);
-  let scripts = scriptsIn ? scriptsIn.split(',') : [];
-  // Script name args omit # character constants.LANGUAGE_PREFIX, add it back.
-  scripts = scripts.map((s) => {
-    if (s !== UNICODE_NAMES_OPTION.value) {
-      s = constants.LANGUAGE_PREFIX + s;
-    }
-    return s;
-  });
+  let scriptsIn = null;
+  let scripts = [];
+  if (!hasAppliedUrlScripts) {
+    hasAppliedUrlScripts = true;
+    const urlParams = new URLSearchParams(window.location.search);
+    scriptsIn = urlParams.get(URL_PARAM_SCRIPTS);
+    scripts = scriptsIn
+      ? scriptsIn.split(',').map((s) => s.trim()).filter((s) => s !== '')
+      : [];
+    // Script name args omit # character constants.LANGUAGE_PREFIX, add it back.
+    scripts = scripts.map((s) => {
+      if (s !== UNICODE_NAMES_OPTION.value) {
+        s = constants.LANGUAGE_PREFIX + s;
+      }
+      return s;
+    });
 
-  // Remove invalid script names.
-  scripts = scripts.filter((script) => {
+    // Remove invalid script names.
     const table = page.itrans.itransTable;
-    const help = 'Valid names are in default page dropdown list. ' +
-      'Omit any first # character.\n' +
-      '"unicode-names" is also a valid name.';
-    const pass = table.isLanguage(script) ||
-      script === UNICODE_NAMES_OPTION.value;
-    if (!pass) {
-      const msg = 'Invalid language script name in URL "' + script + '"\n\n' + help;
-      alert(msg);
+    const invalidScripts = [];
+    scripts = scripts.filter((script) => {
+      const pass = table.isLanguage(script) ||
+        script === UNICODE_NAMES_OPTION.value;
+      if (!pass) {
+        invalidScripts.push(script);
+      }
+      return pass;
+    });
+    if (invalidScripts.length > 0) {
+      const displayList = truncateText(invalidScripts.join(', '), 80);
+      const help = 'Valid names are in default page dropdown list. ' +
+        'Omit any first # character. ' +
+        '"' + UNICODE_NAMES_OPTION.value + '" is also a valid name.';
+      const msg = 'Warning: Invalid language script name(s) in URL: "' +
+        displayList + '". ' + help;
       console.warn(msg);
+      appendTsvLoadedMessage(msg);
     }
-    return pass;
-  });
+    if (scriptsIn && scripts.length > 0) {
+      urlOutputCount = scripts.length;
+    }
+  }
 
   // number of output textareas sections to use
   let useCount = outputs.length; // index.html defined c-output div count
-  if (scriptsIn && scripts.length > 0) {
-    useCount = Math.min(useCount, scripts.length);
+  if (urlOutputCount !== null) {
+    useCount = Math.min(useCount, urlOutputCount);
   } else {
     useCount = Math.min(useCount, MAX_OUTPUT_CLASS);
   }
-  console.log('URL scripts', scripts, ',useCount', useCount,
-    ', outputs.length', outputs.length);
-  // remove any extra output sections on the web page
-  if (outputs.length > useCount) {
-    // HTMLCollection length cannot be reset, so have to loop and remove.
-    const originalLength = outputs.length;
-    for (let i = useCount; i < originalLength; ++i) {
-      outputs[useCount].remove(); // each remove changes HTMLCollection length.
-    }
+  // Hide any extra output sections instead of removing them permanently
+  for (let i = 0; i < outputs.length; i++) {
+    outputs[i].hidden = i >= useCount;
   }
 
   for (let i = 0; i < useCount; i++) {
@@ -301,8 +334,7 @@ function setupOutputDivs() {
     const selectValue = scripts[i] || select.value;
     select.value = selectValue; // update selected item
 
-    const outputDiv = new OutputDiv(select, outputText);
-    page.outputDivs.push(outputDiv);
+    page.outputDivs.push({selectElem: select, textElem: outputText});
 
     if (!initializedOutputs.has(output)) {
       initializedOutputs.add(output);
@@ -315,16 +347,31 @@ function setupOutputDivs() {
       // Add copy to clipboard button for this output textarea
       const copyButton = output.querySelector('.' + COPY_BUTTON_CLASS);
       if (copyButton) {
+        const defaultLabel = copyButton.getAttribute('aria-label') || 'Copy output to clipboard';
+        let copyFeedbackTimer = null;
+        const showCopyFeedback = (message) => {
+          clearTimeout(copyFeedbackTimer);
+          copyButton.setAttribute('aria-label', message);
+          copyButton.setAttribute('title', message);
+          copyFeedbackTimer = setTimeout(() => {
+            copyButton.setAttribute('aria-label', defaultLabel);
+            copyButton.setAttribute('title', 'Copy');
+          }, 1500);
+        };
+        const fallbackCopy = (text) => {
+          outputText.select();
+          const ok = document.execCommand('copy');
+          showCopyFeedback(ok ? 'Copied!' : 'Copy failed');
+          return ok && text !== undefined;
+        };
         copyButton.addEventListener('click', () => {
           const text = 'value' in outputText ? outputText.value : outputText.textContent;
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).catch(() => {
-              outputText.select();
-              document.execCommand('copy');
-            });
+            navigator.clipboard.writeText(text)
+              .then(() => showCopyFeedback('Copied!'))
+              .catch(() => fallbackCopy(text));
           } else {
-            outputText.select();
-            document.execCommand('copy');
+            fallbackCopy(text);
           }
         }, false);
       }
@@ -333,6 +380,18 @@ function setupOutputDivs() {
 
   // Since we can be called when new TSV file is loaded, update all outputs
   runAllItrans();
+}
+
+/**
+ * Truncate a string for safe inline status display.
+ *
+ * @param {string} text - value to display.
+ * @param {number} [maxLen=60] - maximum length before appending ellipsis.
+ * @returns {string}
+ */
+function truncateText(text, maxLen = 60) {
+  const str = String(text);
+  return str.length > maxLen ? str.slice(0, maxLen) + '...' : str;
 }
 
 /**
@@ -350,15 +409,31 @@ function showTsvLoadedMessage(message, tempItrans) {
     console.warn('Missing output message element', TSV_INPUT_MESSAGE_ID);
     return;
   }
-  let langs = 0;
-  let rows = 0;
   if (tempItrans) {
     const table = tempItrans.itransTable;
-    langs = table.languages.length;
-    rows = table.itransRows.length;
+    const langs = table.languages.length;
+    const rows = table.itransRows.length;
+    page.tsvLoadedMessage.textContent =
+      `${message}\n${langs} languages/scripts, ${rows} rows.`;
+  } else {
+    page.tsvLoadedMessage.textContent = message;
   }
-  page.tsvLoadedMessage.textContent =
-    `${message}\n${langs} languages/scripts, ${rows} rows.`;
+}
+
+/**
+ * Append a warning or note line to TSV_INPUT_MESSAGE_ID without clearing
+ * any existing loaded-table status message.
+ *
+ * @param {string} message - warning or note string to append.
+ */
+function appendTsvLoadedMessage(message) {
+  page.tsvLoadedMessage = document.getElementById(TSV_INPUT_MESSAGE_ID);
+  if (!page.tsvLoadedMessage) {
+    console.warn('Missing output message element', TSV_INPUT_MESSAGE_ID);
+    return;
+  }
+  const existing = page.tsvLoadedMessage.textContent;
+  page.tsvLoadedMessage.textContent = existing ? `${existing}\n${message}` : message;
 }
 
 /**
@@ -369,23 +444,26 @@ function showTsvLoadedMessage(message, tempItrans) {
  *
  * @param {string} tsvString - Tab-Separated-Values representing the table.
  * @param {string} name - file name or tag used to print success/fail messages.
- * @param {object} [formId] - web form that includes the fileId element.
+ * @param {HTMLFormElement} [formElem] - web form containing the TSV file input.
  *     If an error occurs, reset() will be called on it.
+ * @returns {boolean} True if loaded successfully.
  */
-function loadItransTsvTable(tsvString, name, formId) {
+function loadItransTsvTable(tsvString, name, formElem) {
   // Create a temp itrans object and if it loads correctly, start using it.
   const tempItrans = new Itrans();
   try {
     tempItrans.load(tsvString);
     page.itrans = tempItrans;
     showTsvLoadedMessage('Loaded: ' + name, page.itrans);
+    return true;
   } catch(err) {
     const message = 'Error: ' + name + ' has invalid itrans data: ' + err;
-    if (formId) {
-      formId.reset();
+    if (formElem) {
+      formElem.reset();
     }
     showTsvLoadedMessage(message, undefined);
     alert(message);
+    return false;
   }
 }
 
@@ -398,16 +476,28 @@ function loadItransTsvTable(tsvString, name, formId) {
  * @see {@link setupOutputDivs}
  * @param {string} tsvString - Tab-Separated-Values representing the table.
  * @param {string} name - file name or tag used to print success/fail messages.
- * @param {object} [formId] - web form that includes the fileId element.
+ * @param {HTMLFormElement} [formElem] - web form containing the TSV file input.
  *     If an error occurs, reset() will be called on it.
  */
-function loadTableAndSetupOutputDivs(tsvString, name, formId) {
-  loadItransTsvTable(tsvString, name, formId);
-  console.log('Loaded: ', name);
+function loadTableAndSetupOutputDivs(tsvString, name, formElem) {
+  if (!loadItransTsvTable(tsvString, name, formElem)) {
+    return;
+  }
   // All data now available, including ItransTable
   // Prepare the language output script textareas
   // Also fill the select scripts dropdown with the supported script names
   setupOutputDivs();
+}
+
+/**
+ * Cancel any in-flight TSV fetch so a stale response cannot overwrite newer data.
+ */
+function cancelActiveTsvFetch() {
+  tsvLoadSeq += 1;
+  if (activeTsvAbortController) {
+    activeTsvAbortController.abort();
+    activeTsvAbortController = null;
+  }
 }
 
 /**
@@ -416,14 +506,71 @@ function loadTableAndSetupOutputDivs(tsvString, name, formId) {
  * input text.
  *
  * @see {@link loadTableAndSetupOutputDivs} is called after TSV loaded.
- * @param {object} fileId - <input type="file"> element which contains local
+ * @param {HTMLInputElement} fileInput - <input type="file"> element which contains local
  *     file with TSV itrans spreadsheet data, loaded from user's browser.
- * @param {object} formId - web form that includes the fileId element.
+ * @param {HTMLFormElement} formElem - web form that includes the fileInput element.
  */
-function loadCustomTsvFile(fileId, formId) {
-  readLocalTextFile(fileId, formId, MAX_TSV_SIZE, (data, name) => {
-    loadTableAndSetupOutputDivs(data, `${name} (local custom data)`, formId);
+function loadCustomTsvFile(fileInput, formElem) {
+  cancelActiveTsvFetch();
+  const loadSeq = tsvLoadSeq;
+  readLocalTextFile(fileInput, MAX_TSV_SIZE, (data, name) => {
+    if (loadSeq !== tsvLoadSeq) {
+      return;
+    }
+    loadTableAndSetupOutputDivs(data, `${name} (local custom data)`, formElem);
   });
+}
+
+/**
+ * Read a Fetch response body as UTF-8 text while enforcing a maximum byte limit.
+ *
+ * @param {Response} response - Fetch response object.
+ * @param {number} maxBytes - Maximum allowed uncompressed byte length.
+ * @returns {Promise<string>}
+ */
+async function readTextWithLimit(response, maxBytes) {
+  const limitMsg = 'TSV exceeds maximum size of ' + (maxBytes / 1024) + ' KB.';
+  const contentLength = response.headers && response.headers.get('content-length');
+  if (contentLength) {
+    const parsedLength = Number(contentLength);
+    if (Number.isFinite(parsedLength) && parsedLength > maxBytes) {
+      if (response.body && typeof response.body.cancel === 'function') {
+        response.body.cancel().catch(() => {});
+      }
+      throw Error(limitMsg);
+    }
+  }
+
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    const text = await response.text();
+    if (new Blob([text]).size > maxBytes) {
+      throw Error(limitMsg);
+    }
+    return text;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let totalBytes = 0;
+  let text = '';
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) {
+        break;
+      }
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        throw Error(limitMsg);
+      }
+      text += decoder.decode(value, {stream: true});
+    }
+    text += decoder.decode();
+    return text;
+  } catch (err) {
+    await reader.cancel().catch(() => {});
+    throw err;
+  }
 }
 
 /**
@@ -431,9 +578,9 @@ function loadCustomTsvFile(fileId, formId) {
  */
 function handleFetch(response) {
   if (!response.ok) {
-    throw Error(response.statusText);
+    throw Error(`HTTP ${response.status} ${response.statusText}`.trim());
   }
-  return response.text();
+  return readTextWithLimit(response, MAX_TSV_SIZE);
 }
 
 /**
@@ -442,7 +589,7 @@ function handleFetch(response) {
  * Then setup the page.outputDivs with new languages and rerun itrans on
  * input text.
  * This is the main entry point to load any new tables. Since 2026-Dec we no
- * longer embed the table data in the browserify js code. Instead we load
+ * longer embed the table data in the bundled JS code. Instead we load
  * data files from data/ folder when needed.
  * Keywords DEFAULT and iso will load the built-in tables.
  * Enforces size limit MAX_TSV_SIZE for each data file.
@@ -452,15 +599,12 @@ function handleFetch(response) {
  */
 function loadTsvId(tsvId) {
   if (!Object.prototype.hasOwnProperty.call(TSV_TABLES, tsvId)) {
-    const msg = 'Invalid TSV table "' + tsvId + '".\nAllowed values: ' +
+    const msg = 'Invalid TSV table "' + truncateText(tsvId, 60) + '".\nAllowed values: ' +
       Object.keys(TSV_TABLES).join(', ');
+    console.warn(msg);
     showTsvLoadedMessage(msg);
-    alert(msg);
     return;
   }
-
-  console.log('... load URL: ', tsvId);
-  console.log('... allowed: ', Object.keys(TSV_TABLES).join(', '));
 
   const entry = TSV_TABLES[tsvId];
   let targetUrl;
@@ -473,24 +617,37 @@ function loadTsvId(tsvId) {
     return;
   }
 
-  console.log('... fetch URL: ', targetUrl);
+  cancelActiveTsvFetch();
+  const loadSeq = tsvLoadSeq;
+  const controller = new AbortController();
+  activeTsvAbortController = controller;
 
   fetch(targetUrl, {
-    mode: 'cors',
+    mode: 'same-origin',
+    credentials: 'omit',
+    signal: controller.signal,
     // Uncomment the next line only if you want live updates when editing Google Sheets,
     // noting it triggers a CORS preflight OPTIONS request:
     // cache: 'no-cache',
     }).then(response => handleFetch(response))
     .then(tsvString => {
-      if (new Blob([tsvString]).size > MAX_TSV_SIZE) {
-        throw Error('TSV exceeds maximum size of ' + (MAX_TSV_SIZE / 1000) + 'k.');
+      if (loadSeq !== tsvLoadSeq) {
+        return;
       }
       loadTableAndSetupOutputDivs(tsvString, `${entry.id} (${entry.name})`, null);
     })
     .catch(error => {
+      if (loadSeq !== tsvLoadSeq || (error && error.name === 'AbortError')) {
+        return;
+      }
       const msg = `${entry.id} (${entry.name}) load failed: ${error}`;
       showTsvLoadedMessage(msg);
       alert(msg);
+    })
+    .finally(() => {
+      if (activeTsvAbortController === controller) {
+        activeTsvAbortController = null;
+      }
     });
 }
 
@@ -500,7 +657,7 @@ function loadTsvId(tsvId) {
  * Sets up the buttons to load from a file and clear the input text area.
  *
  * Sets the page.inputTextElem variable.
- * Should be called only after page.itrans object has spreadsheet data loaded.
+ * Safe to call before page.itrans finishes loading (runAllItrans guards null state).
  *
  * @see {@link runAllItrans} is called to convert input text to Indic scripts.
  * @see {@link loadInputFile} is called to load input file and run itrans.
@@ -515,22 +672,26 @@ function setupInputText() {
     return;
   }
 
-  // This script waits for pauses between user keypresses,
-  // and converts itrans text during the pause after this timer fires.
-  const doneTypingInterval = 1000; // time in ms
-  let typingTimer; // timer identifier, common to all events
+  // Wait briefly for pauses between keypresses before running conversion.
+  const doneTypingInterval = 200; // time in ms
   page.inputTextElem.addEventListener('input', () => {
     clearTimeout(typingTimer);
     typingTimer = setTimeout(() => {
-      // console.log('timer inputTextElem ' + page.inputTextElem);
       runAllItrans();
     }, doneTypingInterval);
+  });
+  page.inputTextElem.addEventListener('paste', () => {
+    clearTimeout(typingTimer);
+    setTimeout(() => {
+      runAllItrans();
+    }, 0);
   });
 
   const inputForm = document.getElementById(INPUT_FORM_ID);
   const clearButton = document.getElementById(INPUT_CLEAR_ID);
   if (clearButton) {
     clearButton.addEventListener('click', () => {
+      clearTimeout(typingTimer);
       if (inputForm) {
         inputForm.reset();
       }
@@ -541,13 +702,8 @@ function setupInputText() {
   // Load file into itrans input area
   const fileInput = document.getElementById(INPUT_FILE_ID);
   if (fileInput) {
-    if (!inputForm) {
-      alert('Page invalid: required form missing : id: ' + INPUT_FORM_ID);
-      return;
-    }
-
     fileInput.addEventListener('change', () => {
-      loadInputFile(fileInput, inputForm);
+      loadInputFile(fileInput);
     }, false);
   }
 }
@@ -603,8 +759,6 @@ function setupWebPage() {
     const entry = TSV_TABLES['DEFAULT'];
     loadTsvId(entry.id);
   }
-
-  console.log('Ready for interactive itrans use.');
 }
 
 // Run the function to setup the web interaction.

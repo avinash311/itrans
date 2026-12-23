@@ -10,9 +10,6 @@
 
 'use strict';
 
-/*jshint esversion: 6 */
-/*jshint node: true */
-
 /* ========================================================================== */
 
 import {
@@ -88,7 +85,7 @@ export class ItransTable {
     this.languages = [];
 
     /** [column title] -> index of column, to access items in each itransRows[i] array */
-    this.columnIndex = {};
+    this.columnIndex = Object.create(null);
 
     /** columnIndex frequently accessed items stored individually: */
     this.inputColumnIndex = -1 ; // columnIndex of column TITLES.input
@@ -116,13 +113,11 @@ export class ItransTable {
     this.namesRe = undefined;
 
     /**
-     * Dictionary to map all input codes to table row index.
-     * Uses Map() derived class to only allow unique keys - provides a setIfUnset() call
-     * which only allows a single .set() operation per key, will throw Error otherwise.
+     * Map of all input codes to table row index.
      * The input codes here include all non-empty TITLES.input column entries (k kh etc),
      * and the BracesPair wrapped TITLES.name column entries ({DDHA}, {NUKTA}, etc).
+     * Duplicate keys are rejected via setIfUnset().
      */
-    // this.allInputRowIndex = new UniqueKeyMap();
     this.allInputRowIndex = new Map();
   }
 
@@ -155,8 +150,7 @@ export class ItransTable {
   getRowForName(name) {
     const wrappedName = BracesPair.wrap(name);
     const rowIndex = this.allInputRowIndex.get(wrappedName);
-    const row = rowIndex >= 0 && this.itransRows[rowIndex];
-    return row;
+    return rowIndex >= 0 ? this.itransRows[rowIndex] : undefined;
   }
 
   /**
@@ -185,7 +179,7 @@ export class ItransTable {
 
     this.itransRows = [];
     this.languages = [];
-    this.columnIndex = {};
+    this.columnIndex = Object.create(null);
     this.inputColumnIndex = -1;
     this.typeColumnIndex = -1;
     this.nameColumnIndex = -1;
@@ -222,22 +216,22 @@ export class ItransTable {
         const row = [];
         columnNames.forEach(name => {
           const index = columnIndex[name];
-          let item = (index !== undefined) && columns[index];
-          if (index === undefined) {
-            throw Error('Internal error undefined column ' + name);
-          }
+          let item = columns[index];
           if (item === undefined) {
-            let rowNum = i + 1;
-            const msg = 'itrans: Warning: Row ' + rowNum + ' Column ' +
-              rowString + ' missing name ' + name + ' at column number ' +
-              index;
-            console.log(msg);
+            const rowNum = i + 1;
+            console.warn('itrans: Warning: Row ' + rowNum + ' missing column "' +
+              name + '" (index ' + index + ').');
             item = '';
           }
           row[index] = item.trim(); // spaces not allowed in itrans spreadsheet
         });
         this.itransRows.push(row);
       }
+    }
+
+    if (!columnIndex) {
+      throw Error('Invalid spreadsheet data: missing required header row (' +
+        REQUIRED_TITLES.join(', ') + ').');
     }
 
     this.columnIndex = columnIndex;
@@ -258,18 +252,22 @@ export class ItransTable {
 
   /**
    * Match the next word in the input to the input itrans codes, and return the matched
-   * characters and ItransTable row index.
+   * characters and ItransTable row.
    *
-   * @param {string} current This is a line or word or syllable to match.
-   * @param {RegExp} inputRe Use this RegExp to match the start of the current string.
+   * @param {string} current Input string to match against.
+   * @param {RegExp} inputRe RegExp to match at startIndex (sticky /y) or start of string.
+   * @param {number} [startIndex=0] Character offset when using a sticky RegExp.
    * @returns {object} {matched: string matched, row: itrans row data }
    *     matched: is in the portion of the current string matched.
    *     row: is the row at itransRows[index]
    */
-  matchRe(current, inputRe) {
+  matchRe(current, inputRe, startIndex = 0) {
     let row;
     let index = -1;
 
+    if (inputRe.sticky) {
+      inputRe.lastIndex = startIndex;
+    }
     let matched = inputRe.exec(current);
     if (matched) {
       const name = matched[1].trim(); // first group that matched, which is the itrans code
@@ -421,9 +419,9 @@ function setupTablesAndMaps() {
   for (let key of allInputRowIndex.keys()) { // Note: key is both {name} and name
     const row = this.itransRows[allInputRowIndex.get(key)];
     const codeName = this.rowName(row);
+    const rowType = this.rowType(row);
     const unwrapped = BracesPair.unwrap(key);
     const isWrapped = typeof unwrapped === 'string';
-    const rawName = isWrapped ? unwrapped : key;
     let escapedKey = escapeRegExp(key);
 
     if (codeName === RESERVED_NAMES.itransToggle) {
@@ -432,17 +430,17 @@ function setupTablesAndMaps() {
     } else if (codeName === RESERVED_NAMES.endComment) {
       // Preserve spaces after end-comment, only matched when inside a block comment
       endCommentCodes.push(escapedKey);
-    } else if (isLanguageWord(rawName)) { // rawName is #lang for key either #lang or {#lang}
+    } else if (rowType === ROW_TYPE.command && this.isLanguage(codeName)) {
       if (!isWrapped) {
-        // #sanskrit becomes #sanskrit\b\s*
-        // This will match all spaces after #lang, so this depends on matchRe function trimming
-        // match to lookup the code.
-        // We don't want to match spaces after {#lang} so have to add \s* only for unwrapped lang.
-        escapedKey += '\\b\\s*';
+        // #sanskrit becomes #sanskrit(?![A-Za-z0-9_])\s*
+        // This works for ASCII, Unicode, and punctuation-ending language names,
+        // and matches trailing spaces after #lang so matchRe trims before lookup.
+        // We don't want to match spaces after {#lang} so only add for unwrapped lang.
+        escapedKey += '(?![A-Za-z0-9_])\\s*';
       }
       languagesCodes.push(escapedKey);
     } else {
-      if (BracesPair.unwrap(key) !== undefined) {
+      if (isWrapped) {
         // namesCodes are only used in table expansion time, only {code} names stored.
         namesCodes.push(escapedKey);
       }
@@ -450,16 +448,11 @@ function setupTablesAndMaps() {
     }
   }
 
-  this.itransRe = createLiteralsRegExp(itransCodes, false);
-  this.languagesRe = createLiteralsRegExp(languagesCodes, false);
-  this.toggleRe = createLiteralsRegExp(toggleCodes, false);
-  this.endCommentRe = createLiteralsRegExp(endCommentCodes, false);
-  this.namesRe = createLiteralsRegExp(namesCodes, false);
-  // console.log('itransRe', this.itransRe);
-  // console.log('languagesRe ', this.languagesRe);
-  // console.log('toggleRe', this.toggleRe);
-  // console.log('endCommentRe', this.endCommentRe);
-  // console.log('namesRe', this.namesRe);
+  this.itransRe = createLiteralsRegExp(itransCodes, false, '', 'y');
+  this.languagesRe = createLiteralsRegExp(languagesCodes, false, '', 'y');
+  this.toggleRe = createLiteralsRegExp(toggleCodes, false, '', 'y');
+  this.endCommentRe = createLiteralsRegExp(endCommentCodes, false, '', 'y');
+  this.namesRe = createLiteralsRegExp(namesCodes, false, '', 'y');
 
   // Validate data
   for (let i = 0; i < rowsLen; i++) {
@@ -467,16 +460,12 @@ function setupTablesAndMaps() {
     const name = this.rowName(row);
     if (this.rowType(row) === ROW_TYPE.vowel) {
       const dvName = DEPENDENT_VOWEL_PREFIX + name;
-      const codeName = BracesPair.wrap(name);
       const dvCodeName = BracesPair.wrap(dvName);
 
       // All vowels should be also present in dependent vowels map, but ok if missing
       // since not all full vowels may be needed as dependent vowels.
       if (!allInputRowIndex.has(dvCodeName)) {
         console.log('itrans: Note: Vowel', name, 'has no dependent-vowel', dvName);
-      }
-      if (!allInputRowIndex.has(codeName)) {
-        throw Error('Missing/incorrect dependent vowel or vowel rows ' + dvCodeName);
       }
     }
   }
@@ -498,13 +487,8 @@ function expandLanguageData() {
 
         // first, expand all {name} Unicode Name codes to their data values
         output = expandNamesInData.call(this, input, k);
-        if (input !== output) {
-          // console.log('expand data {name} replacement: %s -> %s', inputRow[k], output);
-        }
 
-        // Now that we have the string without any {name} codes, convert to Unicode characters.
-        // This may not be necessary since Javascript will convert all a = '\u09C5' 
-        // automatically.
+        // Convert \uNNNN / \u{...} escape sequences in TSV cell data to characters.
         output = toJSString(output);
 
         // Input columns may use U+nnnn or U+nnnnnn codes, convert those to Unicode
@@ -515,6 +499,8 @@ function expandLanguageData() {
     });
   });
 }
+
+const MAX_EXPANDED_CELL_LENGTH = 4096;
 
 /*
  * Replacement string that may contain Unicode name codes such as {VIRAMA}{ZWJ} will
@@ -531,26 +517,34 @@ function expandNamesInData(input, languageIndex) {
   function expandOnce(string) {
     // expand all {name} Unicode Name codes to their data values
     let output = '';
+    const append = (chunk) => {
+      if (output.length + chunk.length > MAX_EXPANDED_CELL_LENGTH) {
+        throw Error('Data error: expanded table entry exceeds maximum length of ' +
+          MAX_EXPANDED_CELL_LENGTH + ' characters.');
+      }
+      output += chunk;
+    };
     const length = string.length;
     for (let start = 0; start < length;) {
       const braceIdx = string.indexOf(BracesPair.prefix, start);
       if (braceIdx === -1) {
-        output += string.slice(start);
+        append(string.slice(start));
         break;
       }
       if (braceIdx > start) {
-        output += string.slice(start, braceIdx);
+        append(string.slice(start, braceIdx));
         start = braceIdx;
       }
-      const current = string.slice(start);
-      const {matched, row} = this.matchRe(current, this.namesRe);
+      const {matched, row} = this.matchRe(string, this.namesRe, start);
       if (matched && matched.length) {
         start += matched.length;
         const replacement = row[languageIndex]; // {name} replaced with this string
-        output += typeof replacement === 'string' ? replacement : '';
+        if (typeof replacement === 'string') {
+          append(replacement);
+        }
       } else {
+        append(string.charAt(start));
         start += 1;
-        output += current.charAt(0);
       }
     }
     return output;

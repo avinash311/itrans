@@ -6,13 +6,11 @@ run using
 node manual_test.js
 */
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import { constants } from './src/constants.js';
+import { Itrans } from './src/Itrans.js';
 
-// Load the itrans converter. This is loaded with the default itrans conversion tables.
-const constants = require('./src/constants');
-const Itrans = require('./src/Itrans');
-const defaultTsv = fs.readFileSync(path.join(__dirname, 'data', 'DEFAULT.tsv'), 'utf8');
+const defaultTsv = fs.readFileSync(new URL('./data/DEFAULT.tsv', import.meta.url), 'utf8');
 // Load the default itrans conversion table
 const itrans = new Itrans();
 itrans.load(defaultTsv);

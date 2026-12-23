@@ -1,7 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Add any Google analytics script here ======================================= -->
+  <!-- Security Policy ======================================== -->
+  <!-- Note: sha256 hash matches the inline Google Analytics (gtag.js) script; update it if that script changes. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8rmBytCeHldLk2kGHzrOZ02t80QV4GCsAAs4GF8usqo=' https://www.googletagmanager.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://www.aczoom.com https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com; connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+
+  <!-- Add any Google analytics script here (and update Security Policy section) ==== -->
+<!-- Google tag (gtag.js) -->
 
   <!-- Basic Page Needs ======================================= -->
   <meta charset="utf-8">
@@ -18,7 +23,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- FONT =================================================== -->
-  <!-- <link href="http://fonts.googleapis.com/css?family=Raleway:400,300,600" rel="stylesheet" type="text/css"> -->
+  <!-- <link href="https://fonts.googleapis.com/css?family=Raleway:400,300,600" rel="stylesheet" type="text/css"> -->
 
   <!-- CSS ==================================================== -->
   <link rel="stylesheet" href="css/normalize.css">
@@ -26,7 +31,7 @@
   <link rel="stylesheet" href="css/itrans.css">
 
   <!-- Javascript ============================================= -->
-  <script src="dist/itrans_bundle.js?v=110"></script> <!-- uses DOM elements of this page -->
+  <script src="dist/itrans_bundle.js?v=110" defer></script> <!-- uses DOM elements of this page -->
 
   <!-- Favicon ================================================ -->
   <!-- <link rel="icon" type="image/png" href="/favicon.png"> -->
@@ -44,16 +49,16 @@
   <TABLE>
     <TR>
       <TD>
-        <A HREF="http://www.aczoom.com/" TARGET="_top">ACZoom Home</A>
+        <A HREF="https://www.aczoom.com/" TARGET="_top">ACZoom Home</A>
       </TD>
       <TD>
-        <A HREF="http://www.aczoom.com/email.html" TARGET="_top">E-mail</A>
+        <A HREF="https://www.aczoom.com/email.html" TARGET="_top">E-mail</A>
       </TD>
       <TD>
-        <A HREF="http://www.aczoom.com/itrans/" TARGET="_top">ITRANS</A>
+        <A HREF="https://www.aczoom.com/itrans/" TARGET="_top">ITRANS</A>
       </TD>
       <TD>
-        <A HREF="http://www.aczoom.com/isongs/" TARGET="_top">ITRANS Song Book</A>
+        <A HREF="https://www.aczoom.com/isongs/" TARGET="_top">ITRANS Song Book</A>
       </TD>
     </TR>
   </TABLE>
@@ -82,11 +87,11 @@
         <!-- only need the selected language, other languages will be added automatically -->
         <option value="#sanskrit" selected>#sanskrit</option>
       </select>
-      <button class="copy-button u-pull-right" type="button">
+      <button class="copy-button u-pull-right" type="button" aria-label="Copy output 1 to clipboard" title="Copy">
         <img class="copy-icon" src="images/copy-icon.svg" alt="Copy" title="Copy"/>
       </button>
       <br>
-      <textarea placeholder="Converted text will be displayed here..." readonly></textarea>
+      <textarea aria-label="Converted output 1" placeholder="Converted text will be displayed here..." readonly></textarea>
     </div>
   </div>
 
@@ -97,11 +102,11 @@
         <!-- only need the selected language, other languages will be added automatically -->
         <option value="#telugu" selected>#telugu</option>
       </select>
-      <button class="copy-button u-pull-right" type="button">
+      <button class="copy-button u-pull-right" type="button" aria-label="Copy output 2 to clipboard" title="Copy">
         <img class="copy-icon" src="images/copy-icon.svg" alt="Copy" title="Copy"/>
       </button>
       <br>
-      <textarea placeholder="Converted text will be displayed here..." readonly></textarea>
+      <textarea aria-label="Converted output 2" placeholder="Converted text will be displayed here..." readonly></textarea>
     </div>
 
     <div class="six columns c-output">
@@ -110,11 +115,11 @@
         <!-- only need the selected language, other languages will be added automatically -->
         <option value="unicode-names" selected>Unicode Names</option>
       </select>
-      <button class="copy-button u-pull-right" type="button">
+      <button class="copy-button u-pull-right" type="button" aria-label="Copy output 3 to clipboard" title="Copy">
         <img class="copy-icon" src="images/copy-icon.svg" alt="Copy" title="Copy"/>
       </button>
       <br>
-      <textarea placeholder="Converted text will be displayed here..." readonly></textarea>
+      <textarea aria-label="Converted output 3" placeholder="Converted text will be displayed here..." readonly></textarea>
     </div>
   </div>
 
@@ -137,7 +142,7 @@
     </div>
     <div class="row">
       <div class="twelve columns">
-        <div id="i-data-msg"><!-- load message - success, failure --></div>
+        <div id="i-data-msg" role="status" aria-live="polite"><!-- load message - success, failure --></div>
       </div>
     </div>
   </form>
@@ -147,7 +152,7 @@
        and the <a href="https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/edit?usp=sharing">iso based input spreadsheet</a> for itrans conversion.
        <br>
        There are cells with explanation notes in the spreadsheet. As of 2026, input codes for both ITRANS and ISO are mostly the same.
-       <p><ul>
+       <ul>
        <li>Direct access to itrans 5.3 encoding: <a href="/itrans/online/"><b>aczoom.com/itrans/online/</b></a></li>
        <li>Direct access to iso based encoding: <a href="/itrans/online/?tsv=iso"><b>aczoom.com/itrans/online/?tsv=iso</b></a></li>
        <li>Direct access to Baraha-North (work-in-progress): <a href="/itrans/online/?tsv=baraha-north"><b>aczoom.com/itrans/online/?tsv=baraha-north</b></a></li>
@@ -155,7 +160,7 @@
        <li>Additional help and starting with specific output languages is described at the <a href="customize.html">customize this package</a> page.</li>
        <li><i>Note</i>:<code>#roman</code> is now deprecated and will be removed after 2027. Use <code>#iso</code> instead.
            Also related are the <code>#iast</code> and <code>#ipa</code> outputs. <a href="examples.html">Examples shown here.</a></li>
-       </ul></p>
+       </ul>
     </div>
   </div>
 
@@ -164,12 +169,13 @@
   <!-- =========================================================== -->
   <div class="row">
     <div class="twelve columns">
-      <h4>Examples</h4>
+      <h4 id="examples">Examples</h4>
       <p>
       Visit this page for <a href="examples.html">examples of most of the codes</a> used for both itrans 5.3 and iso based codes.
       </p>
 
       <h5>Brief example itrans 5.3 encoding</h5>
+      <p>
       <b>Note</b>: itrans uses a precise mapping of input codes to output code. It is not a phonetic
       conversion system, nor is it meant to be. (There are many other systems that do that.)
       Itrans is a table-driven, customizable mapping of input words to any Unicode character
@@ -181,7 +187,7 @@
     <div class="six columns">
       Default (original itrans 5.3 input encoding)
       <br>Enter this example text in the <em>Enter itrans input</em> box above:
-      <p><pre>
+      <pre>
 a aa | ka kSha || sa.nskRRit
 cha{nukta} 0 9  Tha.N na.n OM
 #telugu ka kha ## Toggle itrans mode
@@ -210,13 +216,13 @@ cha{nukta} 0 9  Tha.N na.n OM
     <div class="twelve columns">
       <h4 id="references">References</h4>
       <ul>
-        <li>ITRANS: <a href="http://aczoom.com/itrans">aczoom.com/itrans</a> was created back in 1990s and used for many docs, especially Hindi song lyrics</li>
+        <li>ITRANS: <a href="https://aczoom.com/itrans">aczoom.com/itrans</a> was created back in 1990s and used for many docs, especially Hindi song lyrics</li>
         <li>All supported output scripts are shown in the drop down list for the <code>Output</code> field in the form.
         Use <code>#&lt;script name&gt;</code> in the input to switch to different output. Use <code>##</code> to switch to English (or native language in your browser).</li>
         <li>#iso output follows <a href="https://en.wikipedia.org/wiki/ISO_15919">ISO 15919</a> (Wikipedia).</li>
         <li>#iast output follows <a href="https://en.wikipedia.org/wiki/International_Alphabet_of_Sanskrit_Transliteration">International Alphabet of Sanskrit Transliteration</a> (Wikipedia).</li>
         <li>#ipa output follows <a href="https://en.wikipedia.org/wiki/International_Phonetic_Alphabet">International Phonetic Alphabet</a> (Wikipedia).</li>
-        <li>All the output characters are define in the code based on data in these spreadsheets:
+        <li>All the output characters are defined in the code based on data in these spreadsheets:
             <ul>
             <li><a href="https://docs.google.com/spreadsheets/d/14wZl8zCa4khZV3El2VGoqurKBLGx21mbS-yORi4w7Qo/edit?usp=sharing">itrans table</a>.</li>
             <li><a href="https://docs.google.com/spreadsheets/d/1PHC3EJ69PZ4U39LSWtjMJhOL7aVE5qdW8qANaPTKDW8/edit?usp=sharing">iso based input spreadsheet</a> (mostly same as the itrans 5.3 table).</li>
@@ -237,7 +243,7 @@ cha{nukta} 0 9  Tha.N na.n OM
   </p>
   <p>
   Please note that no technical support is available for this web page or for the tools on this web page.
-  <BR>
+  <br>
   If you do find a bug (or a mapping that may be incorrect), feel free to file an issue at the
   <a href="https://github.com/avinash311/itrans/issues">GitHub itrans issues</a> page. Note that for extensive and private mappings,
   you can create a copy and load your own spreadsheet. For even more customization for changes to the code
@@ -246,7 +252,7 @@ cha{nukta} 0 9  Tha.N na.n OM
 
   <!--
   <h4>Older itrans6 online web interface - no longer available.</h4>
-  For the older itrans online interface visit the <a href="http://www.aczoom.com/itrans/online/itrans6/">itrans6 web server-based online interface</a>.
+  For the older itrans online interface visit the <a href="https://www.aczoom.com/itrans/online/itrans6/">itrans6 web server-based online interface</a>.
   -->
 
   <hr>
@@ -256,16 +262,16 @@ cha{nukta} 0 9  Tha.N na.n OM
       <TABLE>
         <TR>
           <TD>
-            <A HREF="http://www.aczoom.com/" TARGET="_top">ACZoom Home</A>
+            <A HREF="https://www.aczoom.com/" TARGET="_top">ACZoom Home</A>
           </TD>
           <TD>
-            <A HREF="http://www.aczoom.com/email.html" TARGET="_top">E-mail</A>
+            <A HREF="https://www.aczoom.com/email.html" TARGET="_top">E-mail</A>
           </TD>
           <TD>
-            <A HREF="http://www.aczoom.com/itrans/" TARGET="_top">ITRANS</A>
+            <A HREF="https://www.aczoom.com/itrans/" TARGET="_top">ITRANS</A>
           </TD>
           <TD>
-            <A HREF="http://www.aczoom.com/isongs/" TARGET="_top">ITRANS Song Book</A>
+            <A HREF="https://www.aczoom.com/isongs/" TARGET="_top">ITRANS Song Book</A>
           </TD>
         </TR>
       </TABLE>

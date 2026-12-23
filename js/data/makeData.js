@@ -12,7 +12,6 @@
 // JavaScript ES6 required.
 
 import fs from 'node:fs';
-import path from 'node:path';
 import { constants } from '../src/constants.js';
 import { ItransTable } from  '../src/ItransTable.js';
 
@@ -136,6 +135,58 @@ function loadAndSave(saveName, tsvBody) {
 }
 
 /**
+ * Read a Fetch response body as UTF-8 text while enforcing a maximum byte limit.
+ *
+ * @param {Response} response - Fetch response object.
+ * @param {number} maxBytes - Maximum allowed uncompressed byte length.
+ * @returns {Promise<string>}
+ */
+async function readTextWithLimit(response, maxBytes) {
+  const contentLength = response.headers && response.headers.get('content-length');
+  if (contentLength) {
+    const parsedLength = Number(contentLength);
+    if (Number.isFinite(parsedLength) && parsedLength > maxBytes) {
+      if (response.body && typeof response.body.cancel === 'function') {
+        response.body.cancel().catch(() => {});
+      }
+      throw new Error('Downloaded TSV exceeds maximum size of ' + maxBytes + ' bytes.');
+    }
+  }
+
+  if (!response.body || typeof response.body.getReader !== 'function') {
+    const text = await response.text();
+    const length = Buffer.byteLength(text, 'utf8');
+    if (length > maxBytes) {
+      throw new Error('Downloaded TSV ' + length + ' exceeds maximum size of ' + maxBytes + ' bytes.');
+    }
+    return text;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let totalBytes = 0;
+  let text = '';
+  try {
+    while (true) {
+      const {done, value} = await reader.read();
+      if (done) {
+        break;
+      }
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        throw new Error('Downloaded TSV exceeds maximum size of ' + maxBytes + ' bytes.');
+      }
+      text += decoder.decode(value, {stream: true});
+    }
+    text += decoder.decode();
+    return text;
+  } catch (err) {
+    await reader.cancel().catch(() => {});
+    throw err;
+  }
+}
+
+/**
  * The main function. Downloads a TSV file from the url and saves it to saveName.
  *
  * @param {string} saveName Creates this file name, with .tsv suffix.
@@ -152,10 +203,6 @@ function makeData(saveName, url) {
     console.log('...Downloading file at', url);
 
     function doFetch(tsvBody) {
-      const length = Buffer.byteLength(tsvBody, 'utf8');
-      if (length > MAX_FETCH_BYTES) {
-        throw new Error('Downloaded TSV ' + length + ' exceeds maximum size of ' + MAX_FETCH_BYTES + ' bytes.');
-      }
       console.log('...Download done.');
       loadAndSave(saveName, tsvBody);
     }
@@ -167,9 +214,9 @@ function makeData(saveName, url) {
     fetch(url, fetchOptions) // use standard Node.js function available in 2025+ nodejs
       .then(res => {
         if (!res.ok) {
-          throw new Error('HTTP ' + res.status + ' ' + res.statusText);
+          throw new Error(('HTTP ' + res.status + ' ' + res.statusText).trim());
         }
-        return res.text();
+        return readTextWithLimit(res, MAX_FETCH_BYTES);
       })
       .then(doFetch) // doFetch(tsvBody)
       .catch((err) => {
