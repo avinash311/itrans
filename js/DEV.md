@@ -51,13 +51,11 @@ run:
 This will install all the dev dependencies.
 Dependencies are listed in the package.json file.
 
-This will also install command line versions of some programs which can be used if needed:
-esbuild, mocha, etc.
+This will also install command line versions of dev tools which can be used if needed, such as `esbuild`:
 
 `./node_modules/.bin/esbuild`
-`./node_modules/.bin/mocha`
 
-Normally, the above programs are run automatically using the `scripts` section of `package.json` by using `npm run build` for example.
+Normally, the above programs are run automatically using the `scripts` section of `package.json` by using `npm run build` for example. Tests are run with Node's built-in test runner (`node:test`) via `npm test`.
 
 # Bundle all the code into dist/itrans_bundle.js
 

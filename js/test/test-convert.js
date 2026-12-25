@@ -1,16 +1,13 @@
 
 /**
  * Itrans tests
- *
- * Node v6.6.0: .\node_modules\.bin\mocha --reporter spec --no-colors is sufficient,
- * don't need --require babel-polyfill (itrans.js has require) or compilers babel-register.
- *
  */
 
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { constants } from '../src/constants.js';
 import { Itrans } from '../src/Itrans.js';
+import { describe, it } from 'node:test';
 
 const readDataTsv = (fileName) =>
   fs.readFileSync(new URL(`../data/${fileName}`, import.meta.url), 'utf8');
@@ -28,9 +25,6 @@ const OUTPUT_FORMAT = constants.OUTPUT_FORMAT;
 /* ======================================================================== */
 
 describe('Itrans', () => {
-  before(() => {
-  });
-
   /* ================================================================ */
   describe('Unicode Names', () => {
     const lang = {language: '#sanskrit', outputFormat: OUTPUT_FORMAT.unicodeNames};
@@ -57,7 +51,7 @@ describe('Itrans', () => {
       const test = tests[i];
       it('Unicode name test ' + i, () => {
         const out = itrans.convert(test[0], lang);
-        assert.equal(test[1], out, test[0]);
+        assert.equal(out, test[1], test[0]);
       });
     }
   });
@@ -83,7 +77,7 @@ describe('Itrans', () => {
       const test = tests[i];
       it('Test ' + i, () => {
         const out = itrans.convert(test[0], lang);
-        assert.equal(test[1], out, test[0]);
+        assert.equal(out, test[1], test[0]);
       });
     }
   });

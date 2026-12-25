@@ -6,7 +6,7 @@
   "scripts": {
     "build": "esbuild browser.js --bundle --format=esm --minify --outfile=dist/itrans_bundle.js",
     "build-raw": "esbuild browser.js --bundle --format=esm --outfile=dist/itrans_bundle_raw.js",
-    "test": "mocha --reporter spec --no-colors",
+    "test": "node --test",
     "data": "cd data && node makeData ALL"
   },
   "keywords": [
@@ -29,8 +29,7 @@
   "author": "Avinash Chopde",
   "license": "MIT",
   "devDependencies": {
-    "esbuild": "^0.28.2",
-    "mocha": "^12.0.3"
+    "esbuild": "^0.28.2"
   },
   "repository": {
     "type": "git",

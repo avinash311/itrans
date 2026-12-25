@@ -4,7 +4,7 @@
  *
  */
 
-import assert from 'node:assert';
+import assert from 'node:assert/strict';
 import {
   createLiteralsRegExp,
   expandUnicodeIds,
@@ -12,13 +12,11 @@ import {
   toJSString,
   toSafeHtml,
 } from '../src/util.js';
+import { describe, it } from 'node:test';
 
 /* ======================================================================== */
 
 describe('util', () => {
-  before(() => {
-  });
-
   /* ================================================================ */
   describe('Expand Unicode Ids', () => {
     const tests = [
@@ -37,7 +35,7 @@ describe('util', () => {
       it('Unicode id test ' + i, () => {
         const out = expandUnicodeIds(test[0]);
         // console.log('test unicode ids', test[0], out.charCodeAt(0).toString(16), out.charCodeAt(1).toString(16));
-        assert.equal(test[1], out, test[0]);
+        assert.equal(out, test[1], test[0]);
       });
     }
   });
@@ -56,7 +54,7 @@ describe('util', () => {
       const test = tests[i];
       it('To HTML Codes Test ' + i, () => {
         const out = toHtmlCodes(test[0]);
-        assert.equal(test[1], out, test[0]);
+        assert.equal(out, test[1], test[0]);
       });
     }
   });
@@ -76,7 +74,7 @@ describe('util', () => {
       const test = tests[i];
       it('From \\u codes to Javascript strings Test ' + i, () => {
         const out = toJSString(test[0]);
-        assert.equal(test[1], out, test[0]);
+        assert.equal(out, test[1], test[0]);
       });
     }
   });
@@ -95,7 +93,7 @@ describe('util', () => {
       const test = tests[i];
       it('Escape HTML ' + i, () => {
         const out = toSafeHtml(test[0]);
-        assert.equal(test[1], out, test[0]);
+        assert.equal(out, test[1], test[0]);
       });
     }
   });
